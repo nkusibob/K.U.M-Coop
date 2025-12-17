@@ -82,7 +82,40 @@ namespace Web.Cooperation.Controllers
 
             FilteringSteps(peopleCoop);
 
-            List<Project> projects = peopleCoop.ProjectBoardList.Select(x => x.Project).ToList();
+            // First, find the incorrect Steps and store them in a list
+            var incorrectSteps = new List<Model.Cooperative.StepProject>();
+            foreach (var projectBoard in peopleCoop.ProjectBoardList)
+            {
+                var incorrectStepsInProject = projectBoard.Steps
+                    .Where(step => step.project != projectBoard.Project)
+                    .ToList();
+
+                incorrectSteps.AddRange(incorrectStepsInProject);
+            }
+
+            // Next, remove the incorrect Steps from the wrong projects
+            foreach (var projectBoard in peopleCoop.ProjectBoardList)
+            {
+                projectBoard.Steps.RemoveAll(step => incorrectSteps.Contains(step));
+            }
+
+            // Now, associate the correct Steps with their respective Projects
+            foreach (var step in incorrectSteps)
+            {
+                var correctProjectBoard = peopleCoop.ProjectBoardList
+                    .FirstOrDefault(pb => pb.Project == step.project);
+
+                if (correctProjectBoard != null)
+                {
+                    correctProjectBoard.Steps.Add(step);
+                }
+            }
+
+            // Finally, you can update the database or save changes, depending on your implementation
+            // For example:
+            // dbContext.SaveChanges();
+
+            List<Project> projects = peopleCoop.ProjectBoardList.Select(x=> x.Project).ToList();
             // Filter projects by search string
             if (!string.IsNullOrEmpty(searchString))
             {
