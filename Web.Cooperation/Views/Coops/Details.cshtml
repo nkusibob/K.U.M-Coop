@@ -1,4 +1,4 @@
-﻿@model Model.Cooperative.PeopleCoop
+﻿@model Web.Cooperation.Models.ViewModel.CoopDetailsViewModel
 
 @{
 
@@ -795,8 +795,8 @@
                         <!-- First Carousel Item - Hello Message -->
                         <div class="carousel-item active">
                             <div class="project-card text-center container">
-                                <h3 class="text-wrap text-break text-responsive">Hello, @ViewBag.Title!</h3>
-                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@ViewBag.CoopPitch</h5>
+                                <h3 class="text-wrap text-break text-responsive">Hello, @Model.CoopTitle!</h3>
+                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@Model.CoopPitch</h5>
                             </div>
                         </div>
 
@@ -860,19 +860,19 @@
                      
                     </p>
                     <p class="text-right">
-                        <h5>@ViewBag.TotalExpenses</h5>
+                        <h5>@(Model.Projection != null ? $"Total Expenses: {Model.Projection.TotalExpenses:0.##}€" : "Total Expenses: N/A")</h5>
 
                     </p>
                     <div class="text-left">
 
 
-                        <a class="btn btn-outline-dark project-create-btn" id="start-project-button" style="background-color: #a9a9a9" asp-controller="Projects" asp-action="Create" asp-route-id=@ViewBag.id><h2><i class="fas fa-project-diagram"></i></h2></a>
+                        <a class="btn btn-outline-dark project-create-btn" id="start-project-button" style="background-color: #a9a9a9" asp-controller="Projects" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-project-diagram"></i></h2></a>
 
                     </div>
                    
                 </div>
             </button>
-            <input type="hidden" name="managerId" value="@ViewBag.managerId" />
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
 
             <div id="collapseOne" class="collapse account-card" aria-labelledby="headingOne" data-parent="#accordion">
                 <div class="card-body table-responsive table-hover-effect">
@@ -963,12 +963,12 @@
                 <div class="mb-0">
                     <h3 class="pull-right sameWidthButton">  Members</h3>
                     <p class="text-right">
-                        <h5>@ViewBag.TotalFees</h5>
+                        <h5>@(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</h5>
                     </p>
                     <div class="text-left">
 
 
-                        <a class="btn btn-outline-dark offlineMember-add-btn" style="background-color: #a9a9a9" asp-controller="offlineMember" asp-action="Create" asp-route-id=@ViewBag.id><h2><i class="fas fa-user-plus"></i></h2></a>
+                        <a class="btn btn-outline-dark offlineMember-add-btn" style="background-color: #a9a9a9" asp-controller="offlineMember" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-user-plus"></i></h2></a>
                     </div>
 
                 </div>
@@ -1108,11 +1108,11 @@
 
                 </div>
                 <p class="text-right ">
-                    <h5>@ViewBag.CurrentBalance</h5>
+                    <h5>@(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</h5>
 
                 </p>
             </button>
-            <input type="hidden" name="managerId" value="@ViewBag.managerId" />
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
             <div id="collapseThree" class="collapse" aria-labelledby="headingThree" data-parent="#accordion">
                 <div class="table-responsive account-card">
                     <div class="row">
@@ -1132,12 +1132,11 @@
                         <div class="col-sm-12 col-md-12 col-lg-3">
                             <div class="account-card active">
                                 <h3>Active</h3>
+                                <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#InitialBudgetModal">@(Model.Projection != null ? $"Initial investment: {Model.Projection.TotalInvestment:0.##}€" : "Initial investment: N/A")</a>
 
-                                <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#InitialBudgetModal"> @ViewBag.TotalInvestment</a>
-
-                                <p> @ViewBag.TotalFees</p>
-                                <p> @ViewBag.CurrentBalance</p>
-                                <p> @ViewBag.NetBenefit</p>
+                                <p> @(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Total net benefit: {Model.Projection.NetBenefitFormatted}€" : "Total net benefit: N/A")</p>
                                 <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#livestockModal" id="IdLivestock">Go to Livestock</a>
 
                             </div>
@@ -1148,9 +1147,9 @@
                                 <h3>Passive</h3>
                                 <p>Projects Information:</p>
                                 <ul>
-                                    <li>Number of Projects: @ViewBag.NumberOfProjects</li>
+                                    <li>Number of Projects: @(Model.Projection?.NumberOfProjects ?? 0)</li>
                                     <li>
-                                        <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#allEmployeesModal">Number of Employees: @ViewBag.NumberOfEmployees</a>
+                                        <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#allEmployeesModal">Number of Employees: @(Model.Projection?.NumberOfEmployees ?? 0)</a>
                                     </li>
                                 </ul>
                                 <p>Financial Overview for Projects:</p>
@@ -1167,7 +1166,7 @@
                                         </button>
                                     </li>
                                     <li>
-                                        <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#detailedBudgetModal">Total Projects Expenses: @ViewBag.GrandTotal</a>
+                                        <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#detailedBudgetModal">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A")</a>
                                     </li>
                                 </ul>
 
@@ -1229,7 +1228,7 @@
                                     <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
                                             <div class="modal-header">
-                                                <h5 class="modal-title" id="detailedBudgetModalLabel">Total Projects Expenses: @ViewBag.GrandTotal €</h5>
+                                                <h5 class="modal-title" id="detailedBudgetModalLabel">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</h5>
                                                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                     <span aria-hidden="true">&times;</span>
                                                 </button>
@@ -1291,7 +1290,7 @@
                                             </div>
                                             <div class="modal-footer">
                                                 <div>
-                                                    <p style="text-align: left;">Grand Total: @ViewBag.GrandTotal €</p>
+                                                    <p style="text-align: left;">Grand Total: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</p>
                                                 </div>
                                                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
                                             </div>
@@ -1322,9 +1321,9 @@
                                                         @{
                                                             decimal grandTotal = 0;
                                                         }
-                                                        @if (ViewBag.projectionResult != null)
+                                                        @if (Model.Projection?.ProjectionResult != null)
                                                         {
-                                                            @foreach (var projectBoard in ViewBag.projectionResult)
+                                                            @foreach (var projectBoard in Model.Projection.ProjectionResult)
                                                             {
                                                                 <tr class="zoom-effect">
                                                                     <td>@projectBoard.Project.Name</td>
@@ -1393,7 +1392,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        @foreach (var kvp in ViewBag.ExpenseByCategory)
+                                                        @foreach (var kvp in (Model.Expenses?.ExpenseByCategory ?? new Dictionary<string, decimal>()))
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@kvp.Key</td>
@@ -1431,7 +1430,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="expenseTableBody">
-                                                        @foreach (var item in ViewBag.ExpenseByCategoryAndDate)
+                                                        @foreach (var item in (Model.Expenses?.ExpenseByCategoryAndDate ?? new List<Model.Cooperative.ExpenseByCategoryAndDateModel>()))
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@item.Category</td>
@@ -1453,7 +1452,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                        @foreach (var item in ViewBag.soldLivestock)
+                                                        @foreach (var item in (Model.Expenses?.SoldLivestock ?? new Dictionary<string, decimal>()))
                                                         {
                                                             <tr>
                                                                 <td>Livestock selling</td>
@@ -1475,7 +1474,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                            @foreach (var item in ViewBag.netProfitByMonth)
+                                                            @foreach (var item in (Model.Expenses?.NetProfitByMonth ?? new Dictionary<string, decimal>()))
                                                         {
                                                                 <tr class="zoom-effect">
                                                                 
@@ -1610,7 +1609,7 @@
                             <div class="goat-information">
                                 <h4>Goat Information:</h4>
                                 <ul>
-                                    @foreach (var info in ViewBag.GoatInformation)
+                                    @foreach (var info in (Model.GoatInsights?.GoatInformation ?? new List<string>()))
                                     {
                                         <li>@info</li>
                                     }
@@ -1619,25 +1618,25 @@
 
                             <div class="projected-goat-count">
                                 <h4>Projected Goat Count:</h4>
-                                <p>@ViewBag.ProjectedGoatCountInfo</p>
+                                <p>@Model.GoatInsights?.ProjectedGoatCountInfo</p>
                             </div>
                             <div id="livestockImageCarousel" class="carousel slide carousel-fade" data-ride="carousel">
                                 <div class="carousel-inner">
-                                    @if (ViewBag.Images != null && ViewBag.Images.Count > 0 && ViewBag.Images[0].Livestock !=null)
+                                    @if (Model.Images != null && Model.Images.Count > 0 && Model.Images[0].Livestock !=null)
                                     {
                                         <div class="carousel-item active">
-                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                             <div class="carousel-caption">
 
-                                                <h5>@ViewBag.Images[0].Livestock.Name</h5>
+                                                <h5>@Model.Images[0].Livestock.Name</h5>
                                             </div>
                                         </div>
-                                        @for (var i = 1; i < ViewBag.Images.Count; i++)
+                                        @for (var i = 1; i < Model.Images.Count; i++)
                                         {
                                             <div class="  carousel-item">
-                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                                 <div class="carousel-caption">
-                                                    <h5>@ViewBag.Images[i].Livestock.Name</h5>
+                                                    <h5>@Model.Images[i].Livestock.Name</h5>
                                                 </div>
                                             </div>
                                         }
@@ -2337,7 +2336,6 @@
 
     </script>
 	}
-
 
 
 
