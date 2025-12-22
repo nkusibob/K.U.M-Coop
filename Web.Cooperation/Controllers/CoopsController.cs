@@ -80,29 +80,34 @@ namespace Web.Cooperation.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            ViewBag.id = coop.IdCoop;
-            ViewData["Title"] = $"{coop.CoopName} Coop";
-
             var peopleCoop = getCoopBoard.FindUserCommunity(applicationUser);
             CleanProjectSteps(peopleCoop);
             FilterProjects(peopleCoop, searchString);
 
+            var viewModel = new CoopDetailsViewModel
+            {
+                CoopId = coop.IdCoop,
+                CoopTitle = $"{coop.CoopName} Coop",
+                ManagerId = connectedPerson.Person?.PersonId,
+                SumFees = peopleCoop.SumFees,
+                TotalExpected = peopleCoop.TotalExpected,
+                TotalExpenses = peopleCoop.TotalExpenses,
+                PersonList = peopleCoop.PersonList,
+                ProjectBoardList = peopleCoop.ProjectBoardList,
+                OfflineMembers = peopleCoop.OfflineMembers,
+                Livestocks = peopleCoop.Livestocks
+            };
+
+            ViewData["Title"] = viewModel.CoopTitle;
+
             var projects = peopleCoop.ProjectBoardList.Select(x => x.Project).ToList();
             if (peopleCoop.ProjectBoardList.Any())
             {
-                var projectionSummary = await BuildProjectionSummary(coop, peopleCoop, projects, globalBenefit, month);
-                ApplyProjectionSummaryToViewBag(projectionSummary);
+                viewModel.Projection = await BuildProjectionSummary(coop, peopleCoop, projects, globalBenefit, month);
             }
 
-            var expenseBreakdown = BuildExpenseBreakdown(peopleCoop);
-            ViewBag.netProfitByMonth = expenseBreakdown.NetProfitByMonth;
-            ViewBag.soldLivestock = expenseBreakdown.SoldLivestock;
-            ViewBag.expenseByCategoryAndDate = expenseBreakdown.ExpenseByCategoryAndDate;
-            ViewBag.expenseByCategory = expenseBreakdown.ExpenseByCategory;
-
-            var goatInsights = BuildGoatInsights(peopleCoop);
-            ViewBag.GoatInformation = goatInsights.GoatInformation;
-            ViewBag.ProjectedGoatCountInfo = goatInsights.ProjectedGoatCountInfo;
+            viewModel.Expenses = BuildExpenseBreakdown(peopleCoop);
+            viewModel.GoatInsights = BuildGoatInsights(peopleCoop);
 
             int employeeCount = peopleCoop.ProjectBoardList
                 .SelectMany(x => x.Employees)
@@ -111,12 +116,14 @@ namespace Web.Cooperation.Controllers
                 .Count();
             int memberCount = peopleCoop.OfflineMembers.Count + peopleCoop.PersonList.Count;
 
-            ViewBag.CoopPitch = $"At our cooperative, we take pride in our community of members and employees, which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
-            ViewBag.Employees = peopleCoop.ProjectBoardList.Select(x => x.Employees);
-            ViewBag.Images = _context.LivestockImages.Where(g => !g.Livestock.IsSold).ToList();
-            ViewBag.PersonImage = _context.PersonImages.Include(x => x.Person).ToList();
+            viewModel.CoopPitch = $"At our cooperative, we take pride in our community of members and employees, which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
+            viewModel.Images = _context.LivestockImages
+                .Include(g => g.Livestock)
+                .Where(g => !g.Livestock.IsSold)
+                .ToList();
+            viewModel.PersonImages = _context.PersonImages.Include(x => x.Person).ToList();
 
-            return View(peopleCoop);
+            return View(viewModel);
         }
 
         private void FilterProjects(PeopleCoop peopleCoop, string searchString)
@@ -226,26 +233,6 @@ namespace Web.Cooperation.Controllers
             };
         }
 
-        private void ApplyProjectionSummaryToViewBag(ProjectionSummary projectionSummary)
-        {
-            ViewBag.simulationPeriod = projectionSummary.SimulationPeriod;
-            ViewBag.projectionResult = projectionSummary.ProjectionResult;
-            ViewBag.TotalManagerSalary = projectionSummary.TotalManagerSalary;
-            ViewBag.TotalEmployeeSalary = projectionSummary.TotalEmployeeSalary;
-            ViewBag.GrandTotal = projectionSummary.GrandTotal.ToString("0.##");
-            ViewBag.AccountSummary = projectionSummary.AccountSummary;
-            ViewBag.TotalInvestment = $"Initial investment: {projectionSummary.TotalInvestment:0.##}€\n";
-            ViewBag.TotalExpenses = $"Total Expenses: {projectionSummary.TotalExpenses:0.##}€\n";
-            ViewBag.TotalFees = $"Total Fees: {projectionSummary.TotalFees:0.##}€\n";
-            ViewBag.CurrentBalance = $"Current Balance: {projectionSummary.CurrentBalance:0.##}€\n";
-            ViewBag.NumberOfProjects = projectionSummary.NumberOfProjects;
-            ViewBag.NumberOfEmployees = projectionSummary.NumberOfEmployees;
-            ViewBag.TotalEmployeeSalaries = projectionSummary.TotalEmployeeSalariesFormatted;
-            ViewBag.ManagerSalary = projectionSummary.ManagerSalaryFormatted;
-            ViewBag.TotalProjectExpenses = projectionSummary.TotalProjectExpensesFormatted;
-            ViewBag.NetBenefit = $"Total net benefit: {projectionSummary.NetBenefitFormatted}€\n";
-        }
-
         private ExpenseBreakdown BuildExpenseBreakdown(PeopleCoop peopleCoop)
         {
             var expenseByCategory = peopleCoop.ProjectBoardList
@@ -347,39 +334,6 @@ namespace Web.Cooperation.Controllers
             };
         }
 
-        private record ProjectionSummary
-        {
-            public string SimulationPeriod { get; init; }
-            public List<ProjectBoard> ProjectionResult { get; init; }
-            public string AccountSummary { get; init; }
-            public decimal TotalManagerSalary { get; init; }
-            public decimal TotalEmployeeSalary { get; init; }
-            public decimal GrandTotal { get; init; }
-            public decimal TotalInvestment { get; init; }
-            public decimal TotalExpenses { get; init; }
-            public decimal TotalFees { get; init; }
-            public decimal CurrentBalance { get; init; }
-            public int NumberOfProjects { get; init; }
-            public int NumberOfEmployees { get; init; }
-            public string TotalEmployeeSalariesFormatted { get; init; }
-            public string ManagerSalaryFormatted { get; init; }
-            public string TotalProjectExpensesFormatted { get; init; }
-            public string NetBenefitFormatted { get; init; }
-        }
-
-        private record ExpenseBreakdown
-        {
-            public Dictionary<string, decimal> ExpenseByCategory { get; init; }
-            public List<ExpenseByCategoryAndDateModel> ExpenseByCategoryAndDate { get; init; }
-            public Dictionary<string, decimal> SoldLivestock { get; init; }
-            public Dictionary<string, decimal> NetProfitByMonth { get; init; }
-        }
-
-        private record GoatInsights
-        {
-            public List<string> GoatInformation { get; init; }
-            public string ProjectedGoatCountInfo { get; init; }
-        }
         private async Task<(List<ProjectBoard> projectBoardList, string totalEmployeeSalaryFormatted, string totalExpensesFormatted, string totalNetBenefitFormatted)> GetProjection(List<Project> projects, decimal maxDuration)
         {
             List<ProjectBoard> projectBoardList = new List<ProjectBoard>();
@@ -409,9 +363,6 @@ namespace Web.Cooperation.Controllers
                 }
             }
 
-            //responseProjection.AppendLine($"Overall Financial Summary:");
-            //responseProjection.AppendLine($"For {projectBoardList.Count} projects ({GetProjectNames(projectBoardList)}), allocate {projectBoardList.Count} employees to tasks. The total expenses amount to {totalExpenses:0.000}€, resulting in a net benefit of {totalNetBenefit:0.000}€.");
-            ViewBag.Projection = responseProjection.ToString();
             string totalEmployeeSalaryFormatted = totalEmployeeSalary.ToString("0.##");
             string totalExpensesFormatted = totalExpenses.ToString("0.##");
             string totalNetBenefitFormatted = totalNetBenefit.ToString("0.##");
