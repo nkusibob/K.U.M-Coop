@@ -1,6 +1,8 @@
-@using System.Linq
-@using Model.Cooperative
-@model Web.Cooperation.Models.ViewModel.CoopDetailsViewModel
+﻿@model Web.Cooperation.Models.ViewModel.CoopDetailsViewModel
+
+@{
+
+}
 @{
     ViewData["Title"] = Model.CoopTitle ?? "Coop details";
 
@@ -75,10 +77,48 @@
                 <div class="display-6">@employeeCount</div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="summary-card">
-                <div class="text-muted small">Active goats</div>
-                <div class="display-6">@activeGoats</div>
+        <div class="row">
+            <div class="col-md-12 carousel-container">
+                <div id="myCarousel" class="carousel slide" data-ride="carousel" data-interval="5000">
+                    <div class="carousel-inner">
+
+                        <!-- First Carousel Item - Hello Message -->
+                        <div class="carousel-item active">
+                            <div class="project-card text-center container">
+                                <h3 class="text-wrap text-break text-responsive">Hello, @Model.CoopTitle!</h3>
+                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@Model.CoopPitch</h5>
+                            </div>
+                        </div>
+
+                        <!-- Carousel Items for Offline Members -->
+                        @foreach (var member in Model.OfflineMembers)
+                        {
+                            <div class="carousel-item">
+                                <div class="project-card text-center container">
+                                    <div class="row">
+                                        <div>
+                                            @if (member != null && member.Images != null && member.Images.Any())
+                                            {
+                                                <div class="image-gallery">
+                                                    @foreach (var image in member.Images)
+                                                    {
+                                                        if (image != null && image.Data != null && image.Data.Length > 0)
+                                                        {
+                                                            <div class="image-container">
+                                                                <img class="img-fluid" src="data:image/jpeg;base64,@Convert.ToBase64String(image.Data)" alt="@member.Person.LastName @member.Person.FirstName">
+                                                            </div>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                        <h5 class="text-wrap text-break text-responsive">@member.Person.LastName @member.Person.FirstName</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -100,47 +140,60 @@
                                 <div class="fw-bold">@Model.Projection.NetBenefitFormatted €</div>
                             </div>
                         </div>
-                        <dl class="row mb-0 small">
-                            <dt class="col-sm-6">Total employee salaries</dt>
-                            <dd class="col-sm-6 text-end">@Model.Projection.TotalEmployeeSalariesFormatted €</dd>
-                            <dt class="col-sm-6">Manager salaries</dt>
-                            <dd class="col-sm-6 text-end">@Model.Projection.ManagerSalaryFormatted €</dd>
-                            <dt class="col-sm-6">Project expenses</dt>
-                            <dd class="col-sm-6 text-end">@Model.Projection.TotalProjectExpensesFormatted €</dd>
-                        </dl>
-                        <pre class="small bg-light p-2 rounded mt-3 mb-0">@Model.Projection.AccountSummary</pre>
+                    </section>
+
+                </div>
+            </div>
+            <button class="card-header btn btn-outline-dark collapsed" id="headingOne" data-toggle="collapse" data-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                <div class="mb-0">
+                    <p class="pull-right sameWidthButton">
+                        <h3>Projects</h3>
+                     
+                    </p>
+                    <p class="text-right">
+                        <h5>@(Model.Projection != null ? $"Total Expenses: {Model.Projection.TotalExpenses:0.##}€" : "Total Expenses: N/A")</h5>
+
+                    </p>
+                    <div class="text-left">
+
+
+                        <a class="btn btn-outline-dark project-create-btn" id="start-project-button" style="background-color: #a9a9a9" asp-controller="Projects" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-project-diagram"></i></h2></a>
+
                     </div>
                 </div>
-                <div class="col-lg-4">
-                    <div class="summary-card h-100">
-                        <div class="text-muted small mb-2">Projects in projection</div>
-                        <ul class="pill-list">
-                            @foreach (var board in Model.Projection.ProjectionResult ?? Enumerable.Empty<ProjectBoard>())
-                            {
-                                <li>@board.Project?.Name</li>
-                            }
-                        </ul>
+            </button>
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
+
+            <div id="collapseOne" class="collapse account-card" aria-labelledby="headingOne" data-parent="#accordion">
+                <div class="card-body table-responsive table-hover-effect">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+
+                            <input type="text" class="form-control" id="searchString" placeholder="Search projects...">
+                        </div>
                     </div>
                 </div>
             </div>
-        </section>
-    }
+            <button class="card-header btn btn-outline-dark" id="headingTwo" data-toggle="collapse" data-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                <div class="mb-0">
+                    <h3 class="pull-right sameWidthButton">  Members</h3>
+                    <p class="text-right">
+                        <h5>@(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</h5>
+                    </p>
+                    <div class="text-left">
 
-    @if (Model.Expenses?.ExpenseByCategory != null && Model.Expenses.ExpenseByCategory.Any())
-    {
-        <section class="mb-4">
-            <h2 class="h4 section-title">Expenses by category</h2>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle">
-                    <thead>
-                        <tr>
-                            <th>Category</th>
-                            <th class="text-end">Total (€)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var entry in Model.Expenses.ExpenseByCategory)
-                        {
+
+                        <a class="btn btn-outline-dark offlineMember-add-btn" style="background-color: #a9a9a9" asp-controller="offlineMember" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-user-plus"></i></h2></a>
+                    </div>
+
+                </div>
+            </button>
+
+            <div id="collapseTwo" class="collapse" aria-labelledby="headingTwo" data-parent="#accordion">
+                <div class="account-card">
+                    <h3 class="table-title">Online</h3>
+                    <table class="table-responsive table-hover-effect" id="OnlineMembers">
+                        <thead>
                             <tr>
                                 <td>@entry.Key</td>
                                 <td class="text-end">@entry.Value:0.##</td>
@@ -181,37 +234,405 @@
                     </tbody>
                 </table>
             </div>
-        </section>
-    }
+            <button class="card-header btn btn-outline-dark collapsed sameWidthButton" id="headingThree" data-toggle="collapse" data-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                <div class="mb-0">
+                    <h3 class="pull-right"> Financial Overview  </h3>
 
-    <section class="mb-4">
-        <h2 class="h4 section-title">Members</h2>
-        <div class="row g-3">
-            <div class="col-lg-6">
-                <div class="summary-card h-100">
-                    <div class="text-muted small mb-2">Online members</div>
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead>
-                                <tr><th>Name</th><th>Email</th></tr>
-                            </thead>
-                            <tbody>
-                                @if (Model.PersonList?.Any() == true)
-                                {
-                                    foreach (var member in Model.PersonList)
-                                    {
-                                        <tr>
-                                            <td>@member.Name</td>
-                                            <td>@member.Email</td>
-                                        </tr>
-                                    }
-                                }
-                                else
-                                {
-                                    <tr><td colspan="2" class="text-muted">No registered online members.</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                </div>
+                <p class="text-right ">
+                    <h5>@(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</h5>
+
+                </p>
+            </button>
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
+            <div id="collapseThree" class="collapse" aria-labelledby="headingThree" data-parent="#accordion">
+                <div class="table-responsive account-card">
+                    <div class="row">
+                        <div class="col-sm-12 col-md-12 col-lg-3">
+                            <div class="account-card">
+                                <form method="post" id="simulationForm">
+                                    <div class="form-group">
+                                        <label for="goalToReach">Goal to Reach:</label>
+                                        <input type="hidden" name="ProjectList" value="@string.Join(",", Model.ProjectBoardList.Select(x => x.Project.ProjectId))" />
+                                        <input type="text" class="form-control" id="goalToReach" name="goalToReach">
+                                    </div>
+                                    <button type="submit" class="btn btn-outline-dark">Submit</button>
+                                </form>
+                                <p id="simulationPeriod"></p>
+                            </div>
+                        </div>
+                        <div class="col-sm-12 col-md-12 col-lg-3">
+                            <div class="account-card active">
+                                <h3>Active</h3>
+                                <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#InitialBudgetModal">@(Model.Projection != null ? $"Initial investment: {Model.Projection.TotalInvestment:0.##}€" : "Initial investment: N/A")</a>
+
+                                <p> @(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Total net benefit: {Model.Projection.NetBenefitFormatted}€" : "Total net benefit: N/A")</p>
+                                <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#livestockModal" id="IdLivestock">Go to Livestock</a>
+
+                            </div>
+                        </div>
+                        <div class="col-sm-12 col-md-12 col-lg-6">
+
+                            <div class="account-card passive">
+                                <h3>Passive</h3>
+                                <p>Projects Information:</p>
+                                <ul>
+                                    <li>Number of Projects: @(Model.Projection?.NumberOfProjects ?? 0)</li>
+                                    <li>
+                                        <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#allEmployeesModal">Number of Employees: @(Model.Projection?.NumberOfEmployees ?? 0)</a>
+                                    </li>
+                                </ul>
+                                <p>Financial Overview for Projects:</p>
+                                <ul class="button-list">
+                                    <li>
+                                        <!-- Button to trigger the modal -->
+                                        <button type="button" class="btn btn-outline-dark" data-toggle="modal" data-target="#expenseModal">
+                                           Expenses by category 
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="btn btn-outline-dark" data-toggle="modal" data-target="#expensePerMonthCategorie">
+                                           Monthly Expenses
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#detailedBudgetModal">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A")</a>
+                                    </li>
+                                </ul>
+
+                               
+                                
+
+                                <div class="modal fade" id="allEmployeesModal" tabindex="-1" role="dialog" aria-labelledby="allEmployeesModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="allEmployeesModalLabel">All Employees</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <table id="stepEmployeeTable" class="table table-responsive table-hover-effect">
+                                                    <thead>
+                                                        <tr >
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Employees.First().Person.FirstName)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Employees.First().Person.LastName)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Project)</th>
+
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Employees.First().CurrentEmployeeAllStepsSalary)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var projectBoard in Model.ProjectBoardList)
+                                                        {
+                                                            foreach (var employee in projectBoard.Employees)
+                                                            {
+                                                                // Get the steps associated with the current employee
+                                                                var stepsForEmployee = projectBoard.Steps.Where(s => s.Employee == employee);
+
+                                                                // Calculate the sum of CurrentEmployeeAllStepsSalary for the employee's steps
+                                                                var totalSalaryForEmployee = stepsForEmployee.Sum(s => s.Employee.CurrentEmployeeAllStepsSalary);
+
+                                                                <tr class="zoom-effect">
+                                                                    <td>@Html.DisplayFor(model => employee.Person.FirstName)</td>
+                                                                    <td>@Html.DisplayFor(model => employee.Person.LastName)</td>
+                                                                    <td>@projectBoard.Project.Name</td>
+                                                                    <td>@string.Format("{0:0.00 €; -0.00 €}", totalSalaryForEmployee) </td>
+                                                                </tr>
+                                                            }
+                                                        }
+
+
+                                                    </tbody>
+                                                </table>
+
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal fade" id="detailedBudgetModal" tabindex="-1" role="dialog" aria-labelledby="detailedBudgetModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="detailedBudgetModalLabel">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <table id="detailedBudgetTable" class="table table-bordered table-striped zoom-effect">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Review Date</th>
+                                                            <th>Project</th>
+                                                            <th>Step</th>
+                                                            <th>Manage</th>
+                                                            <th>Employee</th>
+                                                            <th>Budget</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @{
+                                                            decimal totalManagerSalary = 0;
+                                                            decimal totalEmployeeSalary = 0;
+                                                            decimal totalStepBudget = 0;
+                                                        }
+
+                                                        @foreach (var projectBoard in Model.ProjectBoardList)
+                                                        {
+                                                            foreach (var step in projectBoard.Steps)
+                                                            {
+                                                                var managerSalary = step.Employee.Manager.ManagerSalary;
+                                                                var employeeSalaryPerDay = step.Employee.DailySalary;
+                                                                var stepBudget = step.StepBudget;
+
+                                                                decimal stepTotalSalary = step.NbreOfDays * employeeSalaryPerDay;
+
+                                                                <tr class="zoom-effect">
+                                                                    <td>@step.ReviewDate</td>
+                                                                    <td>@projectBoard.Project.Name</td>
+                                                                    <td>@step.Description</td>
+                                                                    <td>@managerSalary.ToString(".##") &euro;</td>
+                                                                    <td>@stepTotalSalary.ToString(".##") &euro;</td>
+                                                                    <td>@stepBudget.ToString(".##") &euro;</td>
+                                                                </tr>
+
+                                                                totalManagerSalary += managerSalary;
+                                                                totalEmployeeSalary += stepTotalSalary;
+                                                                totalStepBudget += stepBudget;
+                                                            }
+                                                        }
+
+                                                        <tr>
+                                                            <td>Total</td>
+                                                            <td>All</td>
+                                                            <td>Details</td>
+                                                            <td>@totalManagerSalary.ToString(".##") &euro;</td>
+                                                            <td>@totalEmployeeSalary.ToString(".##") &euro;</td>
+                                                            <td>@totalStepBudget.ToString(".##") &euro;</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <div>
+                                                    <p style="text-align: left;">Grand Total: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</p>
+                                                </div>
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal fade" id="InitialBudgetModal" tabindex="-1" role="dialog" aria-labelledby="initialBudgetBudgetModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="initialBudgetBudgetModalLabel"> Sum Projects Budget:@Model.ProjectBoardList.Sum(pb => pb.Project.ProjectBudget).ToString(".##")€</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <table id="InitialBudgetTable" class="table table-responsive table-hover-effect zoom-effect">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Project.Name)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Project.ProjectBudget)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().GeneratedProduction)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Project.Efficiency)</th>
+                                                            <th>@Html.DisplayNameFor(model => model.ProjectBoardList.First().Project.DurationInMonth)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @{
+                                                            decimal grandTotal = 0;
+                                                        }
+                                                        @if (Model.Projection?.ProjectionResult != null)
+                                                        {
+                                                            @foreach (var projectBoard in Model.Projection.ProjectionResult)
+                                                            {
+                                                                <tr class="zoom-effect">
+                                                                    <td>@projectBoard.Project.Name</td>
+                                                                    <td>@projectBoard.Project?.ProjectBudget.ToString(".##")€</td>
+                                                                    <td>@projectBoard.GeneratedProduction.ToString(".##")€</td>
+                                                                    <td>@projectBoard.Project.Efficiency</td>
+                                                                    <td>@projectBoard.Project.DurationInMonth</td>
+                                                                </tr>
+
+                                                                grandTotal += projectBoard.GeneratedProduction;
+                                                            }
+                                                        }
+                                                       
+
+
+
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <div>
+                                                    <p>
+                                                       
+                                                        Grand total: @Html.Raw(grandTotal.ToString(".##")) &euro;
+
+                                                    </p>
+                                                </div>
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal fade" id="livestockModal" tabindex="-1" role="dialog" aria-labelledby="livestockModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="livestockModalLabel">Available Livestock</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div id="livestockModalContent"></div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal" onclick="refreshPage()">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal fade" id="expenseModal" tabindex="-1" role="dialog" aria-labelledby="expenseModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="expenseModalLabel">Expenses by Category</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <table class="table zoom-effect" id="expenseTable">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Category</th>
+                                                            <th>Expense</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var kvp in (Model.Expenses?.ExpenseByCategory ?? new Dictionary<string, decimal>()))
+                                                        {
+                                                            <tr class="zoom-effect">
+                                                                <td>@kvp.Key</td>
+                                                                <td>@kvp.Value.ToString("C")</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="modal fade" id="expensePerMonthCategorie" tabindex="-1" role="dialog" aria-labelledby="expensePerMonthCategorieLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="expensePerMonthCategorieLabel">Monthly Financial Report </h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                 <div class="table-container">
+                                                <table class="table zoom-effect" id="monthlyExpenseTable">
+                                                    <caption>Expenses per month</caption>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Category</th>
+                                                            <th>Month</th>
+                                                            <th>Total Expenses</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="expenseTableBody">
+                                                        @foreach (var item in (Model.Expenses?.ExpenseByCategoryAndDate ?? new List<Model.Cooperative.ExpenseByCategoryAndDateModel>()))
+                                                        {
+                                                            <tr class="zoom-effect">
+                                                                <td>@item.Category</td>
+                                                                <td>@item.Month</td>
+                                                                    <td>@string.Format("{0:0.00 €; -0.00 €}", @item.Total)</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                                </div>
+                                                 <div class="table-container">
+                                                <table class="table zoom-effect" id="monthlySellTable">
+                                                    <caption>Sales per month</caption>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Income</th>
+                                                            <th>Month</th>
+                                                            <th>Total Income</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="sellTableBody">
+                                                        @foreach (var item in (Model.Expenses?.SoldLivestock ?? new Dictionary<string, decimal>()))
+                                                        {
+                                                            <tr>
+                                                                <td>Livestock selling</td>
+                                                                <td>@item.Key</td>
+                                                                <td>@item.Value.ToString("C")</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                                </div>
+                                               <div class="table-container">
+                                                    <table class="table zoom-effect" id="monthlyBenefice">
+                                                     <caption>Benefice per month</caption>
+                                                    <thead>
+                                                        <tr>
+                                                            
+                                                            <th>Month</th>
+                                                            <th>Total Benefice</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="sellTableBody">
+                                                            @foreach (var item in (Model.Expenses?.NetProfitByMonth ?? new Dictionary<string, decimal>()))
+                                                        {
+                                                                <tr class="zoom-effect">
+                                                                
+                                                                <td>@item.Key</td>
+                                                                <td>@string.Format("{0:0.00 €; -0.00 €}", @item.Value)</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+
+
+
+
+
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -232,14 +653,134 @@
                                             <td>@member.Name</td>
                                             <td>@member.Phone</td>
                                         </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var livestock in Model.Livestocks)
+                                        {
+                                            <tr class="zoom-effect">
+                                                <td>@Html.DisplayFor(modelItem => livestock.LivestockType)</td>
+                                                <td>@Html.DisplayFor(modelItem => livestock.Name)</td>
+
+                                                <td>@Html.DisplayFor(modelItem => livestock.Gender)</td>
+                                                <td>@Html.DisplayFor(modelItem => livestock.Age)</td>
+                                                <td>@Html.DisplayFor(modelItem => livestock.LastDropped)</td>
+                                                <td>@Html.DisplayFor(modelItem => livestock.NumFemalesPaired)</td>
+                                                <td>@Html.DisplayFor(modelItem => livestock.IdentificationNumber)</td>
+                                                <td>
+                                                    <a data-toggle="modal" class="btn btn-outline-dark livestock-edit-btn" style="background-color: #a9a9a9" data-target="#livestockEdit-modal-@livestock.LivestockId"
+                                                       data-livestock-id="@livestock.LivestockId">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                
+
+
+                                                    <div class="modal fade livestock-modal" id="livestockEdit-modal-@livestock.LivestockId" tabindex="-1" role="dialog" aria-labelledby="livestockEdit-modal-label-@livestock.LivestockId"
+                                                         aria-hidden="true">
+                                                        <div class="modal-dialog modal-lg" role="document">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h5 class="modal-title" id="livestockEdit-modal-label-@livestock.LivestockId">Edit Livestock</h5>
+                                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                        <span aria-hidden="true">&times;</span>
+                                                                    </button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <!-- Livestock edit form or content goes here -->
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+
+
+                                <!-- Button to trigger the modal -->
+                                <button type="button" class="btn btn-primary" id="buyLivestockButton">Buy Livestock</button>
+
+                                <!-- Modal -->
+                                <div class="modal fade" id="buyLivestockModal" tabindex="-1" role="dialog" aria-labelledby="buyLivestockModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="buyLivestockModalLabel">Buy Livestock</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div id="buyLivestockContent"></div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal" onclick="refreshPage()">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                                
+
+
+
+                            </div>
+                        </div>
+                        <div class="col-md-4 account-card">
+                            <div class="goat-information">
+                                <h4>Goat Information:</h4>
+                                <ul>
+                                    @foreach (var info in (Model.GoatInsights?.GoatInformation ?? new List<string>()))
+                                    {
+                                        <li>@info</li>
                                     }
-                                }
-                                else
-                                {
-                                    <tr><td colspan="2" class="text-muted">No offline members recorded.</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                                </ul>
+                            </div>
+
+                            <div class="projected-goat-count">
+                                <h4>Projected Goat Count:</h4>
+                                <p>@Model.GoatInsights?.ProjectedGoatCountInfo</p>
+                            </div>
+                            <div id="livestockImageCarousel" class="carousel slide carousel-fade" data-ride="carousel">
+                                <div class="carousel-inner">
+                                    @if (Model.Images != null && Model.Images.Count > 0 && Model.Images[0].Livestock !=null)
+                                    {
+                                        <div class="carousel-item active">
+                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                            <div class="carousel-caption">
+
+                                                <h5>@Model.Images[0].Livestock.Name</h5>
+                                            </div>
+                                        </div>
+                                        @for (var i = 1; i < Model.Images.Count; i++)
+                                        {
+                                            <div class="  carousel-item">
+                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                                <div class="carousel-caption">
+                                                    <h5>@Model.Images[i].Livestock.Name</h5>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+
+                                <a class="custom-carousel-prev" href="#livestockImageCarousel" role="button" data-slide="prev">
+                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                    <span class="sr-only">Previous</span>
+                                </a>
+
+                                <a class="custom-carousel-next" href="#livestockImageCarousel" role="button" data-slide="next">
+                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                    <span class="sr-only">Next</span>
+                                </a>
+                            </div>
+
+
+
+
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -295,7 +836,17 @@
                         </div>
                     </div>
                 }
-            </div>
-        </section>
-    }
-</div>
+            );
+        });
+
+
+
+
+
+    </script>
+	}
+
+
+
+
+

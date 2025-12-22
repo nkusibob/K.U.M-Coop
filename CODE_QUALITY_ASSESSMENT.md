@@ -14,7 +14,7 @@ This assessment reviews the main codebases in the repository (`Web.Cooperation`,
    - API controllers in the `Cooperative` project are publicly reachable stubs with no authentication or data validation, inviting misuse and inconsistent behavior across environments.【F:Cooperative/Controllers/CoopController.cs†L10-L45】【F:Cooperative/Controllers/ProjectController.cs†L11-L120】
 
 2. **Unvalidated inputs and weak error handling in core flows:**
-   - `CoopsController.Details` accepts search strings and numeric query parameters without range checks, then constructs large in-memory summaries for projections/expenses; exceptions inside aggregation are rethrown without context, which can break the whole page and obscure the failing project.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L259】【F:Web.Cooperation/Controllers/CoopsController.cs†L383-L409】
+   - `CoopsController.Details` accepts search strings and numeric query parameters without range checks, then builds large `ViewBag` payloads and string-based summaries, making it fragile and hard to refactor. Exceptions inside projection aggregation are rethrown without context, which can break the whole page and obscure the failing project.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L119】【F:Web.Cooperation/Controllers/CoopsController.cs†L383-L409】
    - The simulation endpoint parses comma-separated IDs directly from the request, returning generic `BadRequest` messages on broad exception types instead of structured validation errors, which complicates client troubleshooting and observability.【F:Web.Cooperation/Controllers/CoopsController.cs†L427-L508】
 
 3. **Unsafe file-upload pipeline:**
@@ -36,6 +36,6 @@ This assessment reviews the main codebases in the repository (`Web.Cooperation`,
 ## Overall quality bar
 The project shows solid groundwork in DI and data modeling but currently operates below production readiness because of missing security controls, placeholder APIs, brittle controller logic, and minimal automated testing. Addressing the prioritized items above is necessary before safely exposing the system to real users or data.
 
-## Framework and view-model notes
-- All projects now target .NET 8.0, so the build requires the .NET 8 SDK and the corresponding targeting packs; older 3.1 SDK guidance is obsolete.【F:Web.Cooperation/Web.Cooperation.csproj†L4-L28】【F:Cooperative/Cooperative.csproj†L4-L38】
-- The coop details page now uses a strongly typed `CoopDetailsViewModel`, reducing reliance on `ViewBag` and aligning the view with the data-layer models for projections, expenses, and livestock insights.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L259】【F:Web.Cooperation/Models/ViewModel/CoopDetailsViewModel.cs†L1-L77】【F:Web.Cooperation/Views/Coops/Details.cshtml†L1-L211】
+## View impact of the `CoopsController.Details` refactor
+- The refactored controller preserves the existing `ViewBag` contract (`TotalInvestment`, `TotalFees`, `CurrentBalance`, `NetBenefit`, `NumberOfProjects`, `NumberOfEmployees`, `projectionResult`, `expenseByCategory`, etc.) consumed by `Views/Coops/Details.cshtml`, so no view changes are required to keep the page rendering.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L201】【F:Web.Cooperation/Views/Coops/Details.cshtml†L1108-L1357】
+- As a later improvement, consider replacing the current `ViewBag` usage with a strongly typed view model to reduce hidden coupling and make the view compile-time safe.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L201】【F:Web.Cooperation/Views/Coops/Details.cshtml†L1108-L1357】

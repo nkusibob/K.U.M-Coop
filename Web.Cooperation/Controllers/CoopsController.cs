@@ -107,7 +107,6 @@ namespace Web.Cooperation.Controllers
             }
 
             viewModel.Expenses = BuildExpenseBreakdown(peopleCoop);
-            ViewBag.ExpenseByCategory = viewModel.Expenses?.ExpenseByCategory;
             viewModel.GoatInsights = BuildGoatInsights(peopleCoop);
 
             int employeeCount = peopleCoop.ProjectBoardList
