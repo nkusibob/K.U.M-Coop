@@ -35,3 +35,7 @@ This assessment reviews the main codebases in the repository (`Web.Cooperation`,
 
 ## Overall quality bar
 The project shows solid groundwork in DI and data modeling but currently operates below production readiness because of missing security controls, placeholder APIs, brittle controller logic, and minimal automated testing. Addressing the prioritized items above is necessary before safely exposing the system to real users or data.
+
+## View impact of the `CoopsController.Details` refactor
+- The refactored controller preserves the existing `ViewBag` contract (`TotalInvestment`, `TotalFees`, `CurrentBalance`, `NetBenefit`, `NumberOfProjects`, `NumberOfEmployees`, `projectionResult`, `expenseByCategory`, etc.) consumed by `Views/Coops/Details.cshtml`, so no view changes are required to keep the page rendering.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L201】【F:Web.Cooperation/Views/Coops/Details.cshtml†L1108-L1357】
+- As a later improvement, consider replacing the current `ViewBag` usage with a strongly typed view model to reduce hidden coupling and make the view compile-time safe.【F:Web.Cooperation/Controllers/CoopsController.cs†L68-L201】【F:Web.Cooperation/Views/Coops/Details.cshtml†L1108-L1357】
