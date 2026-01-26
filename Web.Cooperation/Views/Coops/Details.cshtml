@@ -1,790 +1,80 @@
-﻿@model Model.Cooperative.PeopleCoop
+﻿@model Web.Cooperation.Models.ViewModel.CoopDetailsViewModel
 
 @{
 
 }
 @{
-    // Check if the current mode is dark
-    var isDarkMode = false; // Replace with your own logic to check if the current mode is dark
-    var backgroundColor = isDarkMode ? "#555e52" : "#f0eae5";
+    ViewData["Title"] = Model.CoopTitle ?? "Coop details";
+
+    var projectCount = Model.ProjectBoardList?.Count ?? 0;
+    var memberCount = (Model.PersonList?.Count ?? 0) + (Model.OfflineMembers?.Count ?? 0);
+    var employeeCount = Model.ProjectBoardList?
+        .SelectMany(pb => pb.Employees)
+        .Select(e => e.EmployeeId)
+        .Distinct()
+        .Count() ?? 0;
+
+    var activeGoats = Model.Livestocks?.Count(l => l.LivestockType == "Goat" && !l.IsSold) ?? 0;
 }
-<div id="myDiv" style="background-color: @backgroundColor;">
-    <!-- content here -->
-</div>
-<head>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ENjdO4Dr2bkBIFxQpeoTz1HIcje39Wm4jDKdf19U8gI4ddQ3GYNS7NTKfAdVQSZe" crossorigin="anonymous"></script>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courgette&family=Noto+Serif+Vithkuqi:wght@500&family=Quicksand:wght@300&family=Satisfy&family=Shadows+Into+Light&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&display=swap">
 
-    <!-- Font Awesome CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-
-    <link href="~/css/displaystyle.css" rel="stylesheet" />
-@*   <link href="~/css/jumbotroncarousel.css" rel="stylesheet" />
-*@    <link href="~/css/financialOverview.css" rel="stylesheet" />
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-
+@section Styles {
     <style>
-        /* Add these styles to your existing CSS */
-        /* General Styles */
-        body {
-            font-family: Calligraffitti;
-           
-            
-        }
-        /* Hide the carousel container for small screens */
-
-       
-        /* Image Gallery Styles */
-        .image-gallery {
-            display: flex;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            gap: 10px;
-        }
-
-        .image-container {
-            flex: 1 0 auto;
-            max-height: 100%;
-            height: auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-            .image-container img {
-                max-width: 100%;
-                max-height: 100%;
-                object-fit: contain;
-            }
-
-        .carousel-caption {
-            position: absolute;
-            bottom: -2%;
-            left: 50%; /* Center the caption horizontally */
-            transform: translateX(-50%); /* Adjust the positioning to center the caption */
-            padding: 10px;
-            color: #000;
-            background-color: transparent; /* Add a semi-transparent background to improve caption readability */
-            width: 90%; /* Adjust the width as per your preference */
-            max-width: 400px; /* Set a maximum width to prevent the caption from becoming too wide */
-            word-wrap: break-word;
-        }
-
-        /* Optionally, you can add some margin to the caption to create a gap between the caption and the carousel images */
-        .carousel-caption {
-            margin-bottom: 5%; /* Adjust the margin as per your preference */
-        }
-
-        .carousel-container {
-            position: relative;
-        }
-   
-
-        /* Table Styles */
-        .table-container {
-            margin-bottom: 20px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            border-spacing: 0;
-            margin: 0;
-            padding: 0;
-            table-layout: fixed;
-        }
-
-        thead th {
-            font-weight: 600;
-            text-align: left;
-            padding: 10px 15px;
-            border: 1px solid #ccc;
-        }
-
-        tbody tr:nth-child(even) {
-            background-color: #f2f2f2;
-        }
-
-        tbody td {
-            padding: 10px 15px;
-            border: 1px solid #ccc;
-        }
-
-            tbody td:first-child,
-            thead th:first-child {
-                border-top-left-radius: 5px;
-                border-bottom-left-radius: 5px;
-            }
-
-            tbody td:last-child,
-            thead th:last-child {
-                border-top-right-radius: 5px;
-                border-bottom-right-radius: 5px;
-            }
-        /* CSS */
-        .button-list li {
-            margin-bottom: 10px; /* Adjust the margin as per your preference */
-        }
-
-        tr.future-date {
-            background-color: green;
-            color: white;
-        }
-
-        tr.upcoming-date {
-            background-color: orange !important;
-            color: black;
-        }
-
-        .dataTables_wrapper {
-            text-align: center;
-        }
-
-        table.dataTable {
-            margin: 0 auto;
-        }
-
-        .table-hover-effect tbody tr.zoom-effect:hover {
-            transform: scale(1.05);
-            transition: transform 0.5s ease-in-out;
-        }
-
-        .table-hover-effect tbody tr:hover {
-            background-color: #333333;
-            color: #ffffff;
-        }
-         .table-container {
-            margin-bottom: 20px; /* Add some margin between the tables */
-        }
-
-        .table-hover-effect tbody tr.zoom-effect:hover {
-            transform: scale(1.05);
-            transition: transform 0.5s ease-in-out;
-        }
-
-        .table-hover-effect tbody tr:hover {
-            background-color: #333333;
-            color: #ffffff;
-        }
-
-        body.modal-open .table-hover-effect tbody tr.zoom-effect:hover,
-        body.modal-open .table-hover-effect tbody tr:hover {
-            transform: none;
-            background-color: inherit;
-            color: inherit;
-        }
-
-
-
-
-
-        /* Table Styles */
-        .dataTables_info {
-            /* Style for the "Showing X to Y of Z records" text */
-            color: #555;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
-
-        .dataTables_paginate {
-            /* Style for the pagination buttons */
-            margin-top: 10px;
-        }
-
-            .dataTables_paginate .paginate_button {
-                /* Style for individual pagination buttons */
-                padding: 5px 10px;
-                margin-right: 5px;
-                border: 1px solid #ccc;
-                background-color: #f5f5f5;
-                color: #555;
-                cursor: pointer;
-                text-decoration: none;
-            }
-
-                .dataTables_paginate .paginate_button.disabled {
-                    /* Style for disabled pagination buttons */
-                    opacity: 0.5;
-                    cursor: not-allowed;
-                }
-
-                .dataTables_paginate .paginate_button.current {
-                    /* Style for the current active pagination button */
-                    background-color: grey;
-                    border-color: grey;
-                    color: #fff;
-                }
-
-            .dataTables_paginate .ellipsis {
-                /* Style for the ellipsis (...) in the pagination */
-                margin-right: 5px;
-            }
-
-            /* Style for the "Previous" and "Next" buttons */
-            .dataTables_paginate .previous,
-            .dataTables_paginate .next {
-                padding: 5px 10px;
-                margin-right: 5px;
-                border: 1px solid grey;
-                background-color: grey;
-                color: #fff;
-                cursor: pointer;
-                text-decoration: none;
-            }
-
-                .dataTables_paginate .previous.disabled,
-                .dataTables_paginate .next.disabled {
-                    opacity: 0.5;
-                    cursor: not-allowed;
-                }
-
-
-        .table-card {
-            margin: 20px;
-            background-color: #fff;
-            border-radius: 5px;
-            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-
-            .table-card h2 {
-                margin: 0;
-                padding: 20px;
-                font-size: 24px;
-                font-weight: 600;
-                color: #333;
-                background-color: #f8f8f8;
-                border-bottom: 1px solid #ccc;
-            }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            display: block;
-        }
-
-        /* Card Styles */
-        .table-card {
-            margin: 20px;
-            background-color: #fff;
-            border-radius: 5px;
-            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-
-            .table-card h2 {
-                margin: 0;
-                padding: 20px;
-                font-size: 24px;
-                font-weight: 600;
-                color: #333;
-                background-color: #f8f8f8;
-                border-bottom: 1px solid #ccc;
-            }
-        /* CSS */
-        .button-list li {
-            margin-bottom: 10px; /* Adjust the margin as per your preference */
-        }
-
-        tr.future-date {
-            background-color: green;
-            color: white;
-        }
-
-        tr.upcoming-date {
-            background-color: orange !important;
-            color: black;
-        }
-
-        .dataTables_wrapper {
-            text-align: center;
-        }
-
-        table.dataTable {
-            margin: 0 auto;
-        }
-
-        .table-hover-effect tbody tr.zoom-effect:hover {
-            transform: scale(1.05);
-            transition: transform 0.5s ease-in-out;
-        }
-
-        .table-hover-effect tbody tr:hover {
-            background-color: #333333;
-            color: #ffffff;
-        }
-
-        .table-container {
-            margin-bottom: 20px; /* Add some margin between the tables */
-        }
-
-        .table-hover-effect tbody tr.zoom-effect:hover {
-            transform: scale(1.05);
-            transition: transform 0.5s ease-in-out;
-        }
-
-        .table-hover-effect tbody tr:hover {
-            background-color: #333333;
-            color: #ffffff;
-        }
-
-        body.modal-open .table-hover-effect tbody tr.zoom-effect:hover,
-        body.modal-open .table-hover-effect tbody tr:hover {
-            transform: none;
-            background-color: inherit;
-            color: inherit;
-        }
-
-
-
-
-
-        /* Table Styles */
-        .dataTables_info {
-            /* Style for the "Showing X to Y of Z records" text */
-            color: #555;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
-
-        .dataTables_paginate {
-            /* Style for the pagination buttons */
-            margin-top: 10px;
-        }
-
-            .dataTables_paginate .paginate_button {
-                /* Style for individual pagination buttons */
-                padding: 5px 10px;
-                margin-right: 5px;
-                border: 1px solid #ccc;
-                background-color: #f5f5f5;
-                color: #555;
-                }
-                #membersTable_wrapper, #OnlineMembers_wrapper
-
-                       {
-                            margin-top: 20px;
-                        }
-        #searchString {
-            width: 100%;
-            height: 40px;
-            margin-bottom: 20px;
-            padding: 10px;
-            border: none;
-            border-radius: 5px;
-            background-color: #F8F9FA;
-            box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease-in-out;
-        }
-
-            #searchString:focus {
-                outline: none;
-                box-shadow: 0px 0px 15px 0px rgba(0, 0, 0, 0.2);
-            }
-
-        #membersTable,
-        #OnlineMembers {
-            width: 100%;
-            font-size: 14px;
-            font-weight: 500;
-            text-align: center;
-            border-collapse: collapse;
-        }
-
-            #membersTable td,
-            #membersTable th,
-            #OnlineMembers td,
-            #OnlineMembers th {
-                padding: 12px;
-                border: 1px solid #E9ECEF;
-            }
-
-            #membersTable th,
-            #OnlineMembers th {
-                background-color: #F8F9FA;
-                font-weight: 600;
-                text-transform: uppercase;
-                font-size: 12px;
-            }
-
-            #membersTable td:first-child,
-            #OnlineMembers td:first-child {
-                text-align: left;
-            }
-
-            #membersTable td:last-child,
-            #OnlineMembers td:last-child {
-                width: 100px;
-            }
-
-        .offlineMember-add-btn .project-create-btn {
-            display: inline-block;
-            margin-bottom: 20px;
-            background-color: white;
-            color: white;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        .offlineMember-add-btn:hover {
-            background-color: #3e8e41;
-        }
-
-        /* Style for project cards */
-
-
-
-
-
-        /* Style for search box */
-        .search-box {
-            margin-bottom: 20px;
-        }
-
-            .search-box input {
-                width: 100%;
-                padding: 10px;
-                font-size: 16px;
-                border-radius: 4px;
-                border: 1px solid #ccc;
-                box-sizing: border-box;
-                margin-bottom: 10px;
-            }
-
-        /* Style for table */
-        .table-container {
-            margin-bottom: 15px;
-        }
-
-        .dataTables_wrapper {
-            font-size: 14px;
-        }
-
-        /* Style for modals */
-        .modal.fade.show {
-            opacity: 1;
-        }
-
-        .modal.fade .modal-dialog {
-            transform: none;
-        }
-
-        .modal.fade .modal-content {
-            opacity: 1;
-        }
-
-        .modal-dialog {
-            max-width: 600px;
-        }
-
-        .modal-content {
-            padding: 20px;
-        }
-              
-                .dataTables_paginate .paginate_button.disabled {
-                    /* Style for disabled pagination buttons */
-                    opacity: 0.5;
-                    cursor: not-allowed;
-                }
-
-                .dataTables_paginate .paginate_button.current {
-                    /* Style for the current active pagination button */
-                    background-color: grey;
-                    border-color: grey;
-                    color: #fff;
-                }
-
-            .dataTables_paginate .ellipsis {
-                /* Style for the ellipsis (...) in the pagination */
-                margin-right: 5px;
-            }
-
-            /* Style for the "Previous" and "Next" buttons */
-            .dataTables_paginate .previous,
-            .dataTables_paginate .next {
-                padding: 5px 10px;
-                margin-right: 5px;
-                border: 1px solid grey;
-                background-color: grey;
-                color: #fff;
-                cursor: pointer;
-                text-decoration: none;
-            }
-
-                .dataTables_paginate .previous.disabled,
-                .dataTables_paginate .next.disabled {
-                    opacity: 0.5;
-                    cursor: not-allowed;
-                }
-
-
-        .table-card {
-            margin: 20px;
-            background-color: #fff;
-            border-radius: 5px;
-            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-
-            .table-card h2 {
-                margin: 0;
-                padding: 20px;
-                font-size: 24px;
-                font-weight: 600;
-                color: #333;
-                background-color: #f8f8f8;
-                border-bottom: 1px solid #ccc;
-            }
-
-        }
-
-        .modal-body {
-            margin-bottom: 20px;
-        }
-
-        .modal-footer {
-            text-align: right;
-        }
-
-            .modal-footer .btn {
-                margin-left: 10px;
-            }
-
-        /* Style for online members table */
-        #OnlineMembers_wrapper {
-            margin-top: 20px;
-        }
-
-        #OnlineMembers_filter {
-            float: right;
-        }
-
-        #OnlineMembers_length {
-            margin-bottom: 10px;
-        }
-
-        #OnlineMembers_paginate {
-            margin-top: 10px;
-        }
-
-        /* Style for offline members form */
-        #offlineMember-add form {
-            margin-bottom: 20px;
-        }
-
-
-        #offlineMember-add label {
-            display: inline-block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-
-        #offlineMember-add input {
-            display: block;
-            width: 100%;
-            padding: 10px;
-            font-size: 16px;
-            border-radius: 4px;
-            border: 1px solid #ccc;
-            box-sizing: border-box;
-            margin-bottom: 10px;
-        }
-
-        .dataTables_filter {
-            float: right;
-        }
-
-        #offlineMember-add button {
-            display: block;
-            margin-top: 20px;
-            background-color: #4CAF50;
-            color: white;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-            #offlineMember-add button:hover {
-                background-color: #3e8e41;
-            }
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            display: block;
-        }
-
-            .table-card:hover {
-                box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.2);
-                transform: translateY(-5px);
-            }
-
-                .table-card:hover table {
-                    border: 2px solid #e3e3e3;
-                }
-
-        /* Livestock Carousel Styles */
-        .livestock-carousel-image {
-            width: 400px;
-            height: 400px;
-            object-fit: scale-down;
-        }
-
-        .custom-carousel-prev,
-        .custom-carousel-next {
-            position: absolute;
-            top: 0;
-            width: 25px;
-            height: 25px;
-            bottom: auto;
-            color: white;
-            background: black;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1;
-        }
-
-        .custom-carousel-prev {
-            left: 0;
-        }
-
-        .custom-carousel-next {
-            right: 0;
-        }
-
-        .carousel-fade .carousel-item {
-            opacity: 0;
-            transition-duration: 1s;
-            transition-property: opacity;
-        }
-
-            .carousel-fade .carousel-item.active,
-            .carousel-fade .carousel-item-next.carousel-item-left,
-            .carousel-fade .carousel-item-prev.carousel-item-right {
-                opacity: 1;
-            }
-
-        .carousel-fade .active.carousel-item-left,
-        .carousel-fade .active.carousel-item-right {
-            opacity: 0;
-        }
-
-        .carousel-fade .carousel-item-next,
-        .carousel-fade .carousel-item-prev,
-        .carousel-fade .carousel-item.active.carousel-item-left,
-        .carousel-fade .carousel-item.active.carousel-item-right {
-            transform: translateX(0);
-        }
-
-        .carousel-control-prev-icon,
-        .carousel-control-next-icon {
-            filter: invert(100%);
-        }
-
-        #livestockImageCarousel {
-            overflow: hidden;
-        }
-
-        .livestock-carousel-item {
-            height: 300px;
-        }
-
-        .carousel-item {
-            height: 400px;
-        }
-
-        .carousel-image {
+        .summary-card {
+            border: 1px solid #e5e5e5;
+            border-radius: 0.5rem;
+            padding: 1rem;
             height: 100%;
-            width: 100%;
-            object-fit: contain;
+            background: #fff;
+        }
+
+        .section-title {
+            border-bottom: 1px solid #e5e5e5;
+            padding-bottom: 0.35rem;
+            margin-bottom: 1rem;
+        }
+
+        .pill-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .pill-list li {
+            background: #f5f5f5;
+            border-radius: 999px;
+            padding: 0.35rem 0.8rem;
+            font-size: 0.9rem;
         }
     </style>
+}
 
-</head>
+<div class="container py-4">
+    <header class="mb-4">
+        <h1 class="mb-1">@Model.CoopTitle</h1>
+        <p class="text-muted mb-2">@Model.CoopPitch</p>
+        <div class="text-muted small">Budget initial: @Model.TotalExpected.ToString("0.##") €, Frais collectés: @Model.SumFees.ToString("0.##") €, Dépenses totales: @Model.TotalExpenses.ToString("0.##") €</div>
+    </header>
 
-
-
-<div class="modal fade" id="project-create-modal" tabindex="-1" role="dialog" aria-labelledby="project-create-modal-label" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="project-create-modal-label">Create Project</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="project-create"></div>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="summary-card">
+                <div class="text-muted small">Projects</div>
+                <div class="display-6">@projectCount</div>
             </div>
         </div>
-    </div>
-</div>
-<div class="modal fade" id="offlineMember-add-modal" tabindex="-1" role="dialog" aria-labelledby="offlineMember-add-modal-label" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="offlineMember-add-modal-label">add offline member</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="offlineMember-add"></div>
+        <div class="col-md-3">
+            <div class="summary-card">
+                <div class="text-muted small">Members</div>
+                <div class="display-6">@memberCount</div>
             </div>
         </div>
-    </div>
-</div>
-
-<div class="container">
-    <div id="accordion">
-
-        <div class="card">
-        <button class="card-header btn btn-outline-dark collapsed" id="headingZero" data-toggle="collapse" data-target="#collapseZero" aria-expanded="false" aria-controls="collapseZero">
-            <div class="mb-0">
-                <p class="pull-right sameWidthButton">
-                  <h3>News</h3>
-                </p>
-     
-            </div>
-        </button>            
-      <div id="collapseZero" class="collapse show" aria-labelledby="headingZero" data-parent="#accordion">
-                <div class="card-body table-responsive table-hover-effect">
-
-                    <section>
-                        <div class="card-container grid-container">
-                            <div class="row" id="myItems">
-
-
-                               <div class="jumbotron jumbotron-bg">
-
-    <div class="container" style="border: none; background-color: transparent;">
-        <div class="row carousel-nav">
-            <div class="col-md-12">
-                <a class="carousel-control-prev" href="#myCarousel" role="button" data-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                </a>
-                <ol class="carousel-indicators carousel-container" style="background-color: #555;">
-                    <li data-target="#myCarousel" data-slide-to="0" class="active"></li>
-                    <li data-target="#myCarousel" data-slide-to="1"></li>
-                    @for (var i = 2; i < Model.OfflineMembers.Count + 2; i++)
-                    {
-                        <li data-target="#myCarousel" data-slide-to="@i"></li>
-                    }
-                </ol>
-                <a class="carousel-control-next" href="#myCarousel" role="button" data-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                </a>
+        <div class="col-md-3">
+            <div class="summary-card">
+                <div class="text-muted small">Employees</div>
+                <div class="display-6">@employeeCount</div>
             </div>
         </div>
         <div class="row">
@@ -795,8 +85,8 @@
                         <!-- First Carousel Item - Hello Message -->
                         <div class="carousel-item active">
                             <div class="project-card text-center container">
-                                <h3 class="text-wrap text-break text-responsive">Hello, @ViewBag.Title!</h3>
-                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@ViewBag.CoopPitch</h5>
+                                <h3 class="text-wrap text-break text-responsive">Hello, @Model.CoopTitle!</h3>
+                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@Model.CoopPitch</h5>
                             </div>
                         </div>
 
@@ -832,22 +122,23 @@
             </div>
         </div>
     </div>
-</div>
 
-
-
-
-
-
-
-
-
-
-
-
-
+    @if (Model.Projection != null)
+    {
+        <section class="mb-4">
+            <h2 class="h4 section-title">Financial overview</h2>
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="summary-card h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="text-muted small">Projection period</div>
+                                <div class="fw-semibold">@Model.Projection.SimulationPeriod</div>
                             </div>
-
+                            <div class="text-end">
+                                <div class="text-muted small">Net benefit</div>
+                                <div class="fw-bold">@Model.Projection.NetBenefitFormatted €</div>
+                            </div>
                         </div>
                     </section>
 
@@ -860,19 +151,18 @@
                      
                     </p>
                     <p class="text-right">
-                        <h5>@ViewBag.TotalExpenses</h5>
+                        <h5>@(Model.Projection != null ? $"Total Expenses: {Model.Projection.TotalExpenses:0.##}€" : "Total Expenses: N/A")</h5>
 
                     </p>
                     <div class="text-left">
 
 
-                        <a class="btn btn-outline-dark project-create-btn" id="start-project-button" style="background-color: #a9a9a9" asp-controller="Projects" asp-action="Create" asp-route-id=@ViewBag.id><h2><i class="fas fa-project-diagram"></i></h2></a>
+                        <a class="btn btn-outline-dark project-create-btn" id="start-project-button" style="background-color: #a9a9a9" asp-controller="Projects" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-project-diagram"></i></h2></a>
 
                     </div>
-                   
                 </div>
             </button>
-            <input type="hidden" name="managerId" value="@ViewBag.managerId" />
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
 
             <div id="collapseOne" class="collapse account-card" aria-labelledby="headingOne" data-parent="#accordion">
                 <div class="card-body table-responsive table-hover-effect">
@@ -882,93 +172,18 @@
                             <input type="text" class="form-control" id="searchString" placeholder="Search projects...">
                         </div>
                     </div>
-                    <section class="search-results">
-                        <div class="card-container grid-container">
-                            <div class="row" id="myItems">
-                                <!-- Modal for Project Edit -->
-                                <div class="modal fade" id="project-edit-modal" tabindex="-1" role="dialog" aria-labelledby="project-edit-modal-label" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title" id="project-edit-modal-label">Edit Project</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body" id="project-edit-modal-body">
-                                                <!-- Content of the modal -->
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="modal fade" id="project-modal" tabindex="-1" role="dialog" aria-labelledby="project-modal-label" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title" id="project-modal-label">Project Details</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-
-                                @foreach (var item in Model.ProjectBoardList)
-                                    {
-                                               <div class="col-lg-6 col-md-8 col-sm-12">
-                                            <div class="project-card text-center">
-                                        @if (!string.IsNullOrEmpty(item.Project.PictureUrl))
-                                        {
-                                            <img src="@item.Project.PictureUrl" class="card-img-top img-fluid" alt="Project picture" style="height: 200px; width: 100%;">
-                                        }
-                                        else
-                                        {
-                                            <img src="https://via.placeholder.com/200x200.png?text=No+Image" class="card-img-top img-fluid" alt="No image" style="height: 200px; width: 100%;">
-                                        }
-
-                                        <div class="modal fade" id="project-edit-modal" tabindex="-1" role="dialog" aria-labelledby="project-edit-modal-label" aria-hidden="true">
-                                            <div class="modal-dialog" role="document">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title" id="project-edit-modal-label">Project Edit</h5>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <div id="project-edit"></div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <h5 class="card-title">@Html.DisplayFor(modelItem => item.Project.Name)</h5>
-                                            <a href="@Url.Action("Edit", "Projects", new { id = item.Project.ProjectId })" class="btn btn-outline-dark edit-btn" data-toggle="popover" data-container="body" data-placement="auto" data-content="Loading..."><i class=" fa fa-edit"></i></a>
-                                                    <a href="@Url.Action("Details", "Projects", new { id = item.Project.ProjectId })" class="btn btn-outline-dark details-btn" data-toggle="popover" data-container="body" data-placement="auto"><i class="fas fa-info-circle"></i></a>
-                                        </div>
-                                    </div>
-                                        </div>
-                                }
-                            </div>
-                            </div>
-                        </div>
-                    </section>
-
                 </div>
             </div>
             <button class="card-header btn btn-outline-dark" id="headingTwo" data-toggle="collapse" data-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
                 <div class="mb-0">
                     <h3 class="pull-right sameWidthButton">  Members</h3>
                     <p class="text-right">
-                        <h5>@ViewBag.TotalFees</h5>
+                        <h5>@(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</h5>
                     </p>
                     <div class="text-left">
 
 
-                        <a class="btn btn-outline-dark offlineMember-add-btn" style="background-color: #a9a9a9" asp-controller="offlineMember" asp-action="Create" asp-route-id=@ViewBag.id><h2><i class="fas fa-user-plus"></i></h2></a>
+                        <a class="btn btn-outline-dark offlineMember-add-btn" style="background-color: #a9a9a9" asp-controller="offlineMember" asp-action="Create" asp-route-id=@Model.CoopId><h2><i class="fas fa-user-plus"></i></h2></a>
                     </div>
 
                 </div>
@@ -980,127 +195,44 @@
                     <table class="table-responsive table-hover-effect" id="OnlineMembers">
                         <thead>
                             <tr>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().FeesPerYear)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().Person.FirstName)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().Person.IdNumber)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().Person.LastName)
-                                </th>
-
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().PhoneNumber)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().City)
-                                </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.PersonList.FirstOrDefault().Country)
-                                </th>
+                                <td>@entry.Key</td>
+                                <td class="text-end">@entry.Value:0.##</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model.PersonList)
-                            {
-                                <tr class="zoom-effect">
-                                    <td>
-                                        <input type="checkbox" disabled="disabled" @(item.FeesPerYear > 0 ? "checked" : "") />
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.FirstName)
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.IdNumber)
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.LastName)
-                                    </td>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.PhoneNumber)
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.City)
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Person.Country)
-                                    </td>
-
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-                <div class="account-card">
-                    <h3 class="table-title">Offline </h3>
-                    <table class="table-responsive table-hover-effect" id="membersTable">
-                        <thead>
+    @if (Model.ProjectBoardList?.Any() == true)
+    {
+        <section class="mb-4">
+            <h2 class="h4 section-title">Projects</h2>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Duration (months)</th>
+                            <th class="text-end">Budget (€)</th>
+                            <th class="text-end">Steps</th>
+                            <th class="text-end">Employees</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var projectBoard in Model.ProjectBoardList)
+                        {
                             <tr>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().FeesPerYear)</th>
-
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.LastName)</th>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.FirstName)</th>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.IdNumber)</th>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.PhoneNumber)</th>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.City)</th>
-                                <th>@Html.DisplayNameFor(model => model.OfflineMembers.FirstOrDefault().Person.Country)</th>
-                                <th></th>
+                                <td>@projectBoard.Project?.Name</td>
+                                <td>@projectBoard.Project?.DurationInMonth</td>
+                                <td class="text-end">@projectBoard.Project?.ProjectBudget:0.##</td>
+                                <td class="text-end">@projectBoard.Steps?.Count</td>
+                                <td class="text-end">@projectBoard.Employees?.Count</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model.OfflineMembers)
-                            {
-                                <tr class="zoom-effect" onclick="openEditModal('@item.Person.PersonId')">
-                                    <td><input type="checkbox" disabled="disabled" @(item.FeesPerYear > 0 ? "checked" : "") /></td>
-
-                                    <td>@Html.DisplayFor(modelItem => item.Person.LastName)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Person.FirstName)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Person.IdNumber)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Person.PhoneNumber)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Person.City)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.Person.Country)</td>
-
-                                    <td>
-                                        <a data-toggle="modal" class="offlineMember-edit-btn btn btn-outline-dark" data-target="#edit-modal-@item.Person.PersonId" asp-controller="offlineMember" asp-action="edit" asp-route-id=@item.Person.PersonId><i class="fas fa-edit"></i></a>
-                                        <div class="modal fade " id="edit-modal-@item.Person.PersonId" tabindex="-1" role="dialog" aria-labelledby="edit-modal-label-@item.Person.PersonId" aria-hidden="true">
-                                            <div class="modal-dialog modal-lg" role="document">
-                                                <div class="modal-content">
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title" id="edit-modal-label-@item.Person.PersonId">Edit Member</h5>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-
-                    <script>
-                        function openEditModal(personId) {
-                            $('#edit-modal-' + personId).modal('show');
-                        };
-                    </script>
-
-
-
-
-
-
-
-                </div>
-
+                        }
+                    </tbody>
+                </table>
             </div>
             <button class="card-header btn btn-outline-dark collapsed sameWidthButton" id="headingThree" data-toggle="collapse" data-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
                 <div class="mb-0">
@@ -1108,11 +240,11 @@
 
                 </div>
                 <p class="text-right ">
-                    <h5>@ViewBag.CurrentBalance</h5>
+                    <h5>@(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</h5>
 
                 </p>
             </button>
-            <input type="hidden" name="managerId" value="@ViewBag.managerId" />
+            <input type="hidden" name="managerId" value="@Model.ManagerId" />
             <div id="collapseThree" class="collapse" aria-labelledby="headingThree" data-parent="#accordion">
                 <div class="table-responsive account-card">
                     <div class="row">
@@ -1132,12 +264,11 @@
                         <div class="col-sm-12 col-md-12 col-lg-3">
                             <div class="account-card active">
                                 <h3>Active</h3>
+                                <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#InitialBudgetModal">@(Model.Projection != null ? $"Initial investment: {Model.Projection.TotalInvestment:0.##}€" : "Initial investment: N/A")</a>
 
-                                <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#InitialBudgetModal"> @ViewBag.TotalInvestment</a>
-
-                                <p> @ViewBag.TotalFees</p>
-                                <p> @ViewBag.CurrentBalance</p>
-                                <p> @ViewBag.NetBenefit</p>
+                                <p> @(Model.Projection != null ? $"Total Fees: {Model.Projection.TotalFees:0.##}€" : "Total Fees: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Current Balance: {Model.Projection.CurrentBalance:0.##}€" : "Current Balance: N/A")</p>
+                                <p> @(Model.Projection != null ? $"Total net benefit: {Model.Projection.NetBenefitFormatted}€" : "Total net benefit: N/A")</p>
                                 <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#livestockModal" id="IdLivestock">Go to Livestock</a>
 
                             </div>
@@ -1148,9 +279,9 @@
                                 <h3>Passive</h3>
                                 <p>Projects Information:</p>
                                 <ul>
-                                    <li>Number of Projects: @ViewBag.NumberOfProjects</li>
+                                    <li>Number of Projects: @(Model.Projection?.NumberOfProjects ?? 0)</li>
                                     <li>
-                                        <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#allEmployeesModal">Number of Employees: @ViewBag.NumberOfEmployees</a>
+                                        <a href="#" class="btn btn-outline-dark"  data-toggle="modal" data-target="#allEmployeesModal">Number of Employees: @(Model.Projection?.NumberOfEmployees ?? 0)</a>
                                     </li>
                                 </ul>
                                 <p>Financial Overview for Projects:</p>
@@ -1167,7 +298,7 @@
                                         </button>
                                     </li>
                                     <li>
-                                        <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#detailedBudgetModal">Total Projects Expenses: @ViewBag.GrandTotal</a>
+                                        <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#detailedBudgetModal">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A")</a>
                                     </li>
                                 </ul>
 
@@ -1229,7 +360,7 @@
                                     <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
                                             <div class="modal-header">
-                                                <h5 class="modal-title" id="detailedBudgetModalLabel">Total Projects Expenses: @ViewBag.GrandTotal €</h5>
+                                                <h5 class="modal-title" id="detailedBudgetModalLabel">Total Projects Expenses: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</h5>
                                                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                     <span aria-hidden="true">&times;</span>
                                                 </button>
@@ -1291,7 +422,7 @@
                                             </div>
                                             <div class="modal-footer">
                                                 <div>
-                                                    <p style="text-align: left;">Grand Total: @ViewBag.GrandTotal €</p>
+                                                    <p style="text-align: left;">Grand Total: @(Model.Projection != null ? Model.Projection.GrandTotal.ToString("0.##") : "N/A") €</p>
                                                 </div>
                                                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
                                             </div>
@@ -1322,9 +453,9 @@
                                                         @{
                                                             decimal grandTotal = 0;
                                                         }
-                                                        @if (ViewBag.projectionResult != null)
+                                                        @if (Model.Projection?.ProjectionResult != null)
                                                         {
-                                                            @foreach (var projectBoard in ViewBag.projectionResult)
+                                                            @foreach (var projectBoard in Model.Projection.ProjectionResult)
                                                             {
                                                                 <tr class="zoom-effect">
                                                                     <td>@projectBoard.Project.Name</td>
@@ -1393,7 +524,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        @foreach (var kvp in ViewBag.ExpenseByCategory)
+                                                        @foreach (var kvp in (Model.Expenses?.ExpenseByCategory ?? new Dictionary<string, decimal>()))
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@kvp.Key</td>
@@ -1431,7 +562,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="expenseTableBody">
-                                                        @foreach (var item in ViewBag.ExpenseByCategoryAndDate)
+                                                        @foreach (var item in (Model.Expenses?.ExpenseByCategoryAndDate ?? new List<Model.Cooperative.ExpenseByCategoryAndDateModel>()))
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@item.Category</td>
@@ -1453,7 +584,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                        @foreach (var item in ViewBag.soldLivestock)
+                                                        @foreach (var item in (Model.Expenses?.SoldLivestock ?? new Dictionary<string, decimal>()))
                                                         {
                                                             <tr>
                                                                 <td>Livestock selling</td>
@@ -1475,7 +606,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                            @foreach (var item in ViewBag.netProfitByMonth)
+                                                            @foreach (var item in (Model.Expenses?.NetProfitByMonth ?? new Dictionary<string, decimal>()))
                                                         {
                                                                 <tr class="zoom-effect">
                                                                 
@@ -1503,34 +634,24 @@
                             </div>
                         </div>
                     </div>
-
-
-
                 </div>
-
             </div>
-            <button class="card-header btn btn-outline-dark collapsed sameWidthButton" id="headingFour" data-toggle="collapse" data-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
-                <div class="mb-0">
-                    <h3 class="pull-right">Visit our Farm </h3>
-                </div>
-            </button>
-            <div id="collapseFour" class="collapse" aria-labelledby="headingFour" data-parent="#accordion">
-                <div class="container">
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="table-responsive account-card">
-                                <table id="livestockTable" class="table table-responsive table-hover-effect zoom-effect">
-                                    <thead>
+            <div class="col-lg-6">
+                <div class="summary-card h-100">
+                    <div class="text-muted small mb-2">Offline members</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr><th>Name</th><th>Phone</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.OfflineMembers?.Any() == true)
+                                {
+                                    foreach (var member in Model.OfflineMembers)
+                                    {
                                         <tr>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].LivestockType)</th>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].Name)</th>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].Gender)</th>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].Age)<i>Months</i></th>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].LastDropped)</th>
-                                            <th>@Html.DisplayNameFor(model => model.Livestocks[0].NumFemalesPaired)</th>
-                                            <th>id N°</th>
-                                            <th>Actions</th>
-                                            <!-- Add the Actions column -->
+                                            <td>@member.Name</td>
+                                            <td>@member.Phone</td>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1610,7 +731,7 @@
                             <div class="goat-information">
                                 <h4>Goat Information:</h4>
                                 <ul>
-                                    @foreach (var info in ViewBag.GoatInformation)
+                                    @foreach (var info in (Model.GoatInsights?.GoatInformation ?? new List<string>()))
                                     {
                                         <li>@info</li>
                                     }
@@ -1619,25 +740,25 @@
 
                             <div class="projected-goat-count">
                                 <h4>Projected Goat Count:</h4>
-                                <p>@ViewBag.ProjectedGoatCountInfo</p>
+                                <p>@Model.GoatInsights?.ProjectedGoatCountInfo</p>
                             </div>
                             <div id="livestockImageCarousel" class="carousel slide carousel-fade" data-ride="carousel">
                                 <div class="carousel-inner">
-                                    @if (ViewBag.Images != null && ViewBag.Images.Count > 0 && ViewBag.Images[0].Livestock !=null)
+                                    @if (Model.Images != null && Model.Images.Count > 0 && Model.Images[0].Livestock !=null)
                                     {
                                         <div class="carousel-item active">
-                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                             <div class="carousel-caption">
 
-                                                <h5>@ViewBag.Images[0].Livestock.Name</h5>
+                                                <h5>@Model.Images[0].Livestock.Name</h5>
                                             </div>
                                         </div>
-                                        @for (var i = 1; i < ViewBag.Images.Count; i++)
+                                        @for (var i = 1; i < Model.Images.Count; i++)
                                         {
                                             <div class="  carousel-item">
-                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                                 <div class="carousel-caption">
-                                                    <h5>@ViewBag.Images[i].Livestock.Name</h5>
+                                                    <h5>@Model.Images[i].Livestock.Name</h5>
                                                 </div>
                                             </div>
                                         }
@@ -1664,669 +785,56 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
+    </section>
 
-@section Scripts {
-    <script src="https://cdn.datatables.net/1.11.3/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/1.7.1/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/1.7.1/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/1.7.1/js/buttons.print.min.js"></script>
-     <script src="https://unpkg.com/swiper/swiper-bundle.min.js"></script>
-
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/1.7.1/css/buttons.dataTables.min.css">
-    <script>
-        $(document).ready(function () {
-            $(function () {
-                $('.offlineMember-add-btn').on('click', function (event) {
-                    event.preventDefault(); // prevent default behavior of the link
-                    var url = $(this).attr('href');
-                    $.get(url, function (data) {
-                        $('#offlineMember-add').html(data); // display the project details in the div
-                        $('#offlineMember-add-modal').modal('show'); // display the modal
-                    });
-                });
-
-                // Add event listener to create project button
-
-            });
-            $('#myCarousel').carousel();
-            $('#myCarousel').on('slide.bs.carousel', function () {
-                $('body').css('overflow', 'hidden');
-            });
-
-            $('#myCarousel').on('slid.bs.carousel', function () {
-                $('body').css('overflow', 'auto');
-            });
-            $('.carousel-indicators li').click(function () {
-                $('.carousel-indicators li').removeClass('active');
-                $(this).addClass('active');
-            });
-            var table = $('#membersTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
-            var swiper = new Swiper(".swiper", {
-                effect: "coverflow",
-                grabCursor: true,
-                centeredSlides: true,
-                coverflowEffect: {
-                    rotate: 0,
-                    stretch: 0,
-                    depth: 100,
-                    modifier: 4,
-                    slideShadows: true
-                },
-                loop: true,
-                // Navigation arrows
-                navigation: {
-                    nextEl: ".swiper-button-next",
-                    prevEl: ".swiper-button-prev"
-                },
-                keyboard: {
-                    enabled: true
-                },
-                mousewheel: {
-                    thresholdDelta: 70
-                },
-                breakpoints: {
-                    560: {
-                        slidesPerView: 2.5
-                    },
-                    768: {
-                        slidesPerView: 3
-                    },
-                    1024: {
-                        slidesPerView: 3
+    @if (Model.GoatInsights?.GoatInformation != null)
+    {
+        <section class="mb-4">
+            <h2 class="h4 section-title">Goat insights</h2>
+            <div class="summary-card">
+                <ul class="mb-3">
+                    @foreach (var line in Model.GoatInsights.GoatInformation)
+                    {
+                        <li>@line</li>
                     }
-                }
-            });
-            var table1 = $('#stepEmployeeTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
+                </ul>
+                <div class="text-muted small">@Model.GoatInsights.ProjectedGoatCountInfo</div>
+            </div>
+        </section>
+    }
 
-            var table2 = $('#OnlineMembers').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
-            var table3 = $('#detailedBudgetTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
-            var table4 = $('#InitialBudgetTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
-            var table5 = $('#livestockTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            });
-            var table6 = $('#expenseTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            })
-            var table7 = $('#monthlyExpenseTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            })
-            var table8 = $('#monthlySellTable').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            })
-            var table9 = $('#monthlyBenefice').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true,
-                info: true,
-                lengthChange: true,
-                pageLength: 10,
-                language: {
-                    paginate: {
-                        first: "First",
-                        last: "Last",
-                        next: "Next",
-                        previous: "Previous"
-                    },
-                    search: "Search:",
-                    lengthMenu: "Display _MENU_ records per page",
-                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                },
-                dom: 'lBfrtip',
-                buttons: [
-                    'copy', 'csv', 'excel', 'pdf', 'print'
-                ]
-            })
-            $('#IdLivestock').click(function () {
-                loadAvailableLivestock();
-            });
-            $(function () {
-                $('#simulationForm').submit(function (event) {
-                    event.preventDefault(); // Prevent the form from being submitted
-
-                    var formData = $(this).serialize(); // Serialize the form data
-
-                    // Submit the form data using AJAX
-                    $.ajax({
-                        type: 'POST',
-                        url: '@Url.Action("GetSimulation")',
-                        data: formData,
-                        success: function (result) {
-                            // Handle the response
-                            console.log(result);
-
-                            $("#simulationPeriod").text(result.sentence);
-
-                        },
-                        error: function (xhr, status, error) {
-                            // Handle errors
-                            console.log(xhr.responseText);
-                        }
-                    });
-                });
-            });
-            function addDays(date, days) {
-                var result = new Date(date);
-                result.setDate(result.getDate() + days);
-                return result;
-            }
-
-            function loadAvailableLivestock() {
-                var idCoop = @Model.PersonList.FirstOrDefault().MyCoop.IdCoop;
-
-                $.ajax({
-                    type: 'GET',
-                    url: '/Livestock/ListAvailableLivestock?idCoop=' + idCoop,
-                    dataType: 'json',
-                    success: function (data) {
-                        if (data.length > 0) {
-                            var html = '<table id="livestockTable" class="table table-responsive table-hover-effect">' +
-                                '<thead>' +
-                                '<tr>' +
-                                '<th>livestockType</th>' +
-                                '<th>Name</th>' +
-                                '<th>Gender</th>' +
-                                '<th>Age</th>' +
-                                '<th>Last Dropped</th>' +
-                                '<th>NumFemalesPaired</th>' +
-                                '</tr>' +
-                                '</thead>' +
-                                '<tbody>';
-
-                            var currentDate = new Date(); // Get the current date
-
-                            for (var i = 0; i < data.length; i++) {
-                                var lastDroppedDate = new Date(data[i].lastDropped); // Convert the lastDropped date to a Date object
-
-                                var rowClass = '';
-                                if (lastDroppedDate >= currentDate && lastDroppedDate <= addDays(currentDate, 14)) {
-                                    rowClass = 'future-date'; // If the lastDropped date is within the range (current date to 2 weeks in the future), apply the 'future-date' class
-                                } else if (lastDroppedDate > currentDate) {
-                                    rowClass = 'upcoming-date'; // If the lastDropped date is in the future but beyond 2 weeks, apply the 'upcoming-date' class
+    @if (Model.Images?.Any() == true || Model.PersonImages?.Any() == true)
+    {
+        <section class="mb-4">
+            <h2 class="h4 section-title">Media</h2>
+            <div class="row g-3">
+                @if (Model.Images?.Any() == true)
+                {
+                    <div class="col-lg-6">
+                        <div class="summary-card h-100">
+                            <div class="text-muted small mb-2">Livestock</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var img in Model.Images)
+                                {
+                                    <img src="@img.URL" alt="Livestock image" class="img-thumbnail" style="width: 120px; height: 120px; object-fit: cover;" />
                                 }
-
-                                html += '<tr class="' + rowClass + '">' +
-                                    '<td>' + data[i].livestockType + '</td>' +
-                                    '<td>' + data[i].name + '</td>' +
-                                    '<td>' + data[i].gender + '</td>' +
-                                    '<td>' + data[i].age + '</td>' +
-                                    '<td>' + data[i].lastDropped + '</td>' +
-                                    '<td>' + data[i].numFemalesPaired + '</td>' +
-                                    '</tr>';
-                            }
-
-                            html += '</tbody>' +
-                                '</table>';
-
-                            $('#livestockModalContent').html(html);
-                            $('#livestockModal').modal('show');
-
-                            $('#livestockTable').DataTable({
-                                paging: true,
-                                searching: true,
-                                ordering: true,
-                                info: true,
-                                lengthChange: true,
-                                pageLength: 10,
-                                language: {
-                                    paginate: {
-                                        first: "First",
-                                        last: "Last",
-                                        next: "Next",
-                                        previous: "Previous"
-                                    },
-                                    search: "Search:",
-                                    lengthMenu: "Display _MENU_ records per page",
-                                    info: "Showing _START_ to _END_ of _TOTAL_ records"
-                                },
-                                dom: 'lBfrtip',
-                                buttons: [
-                                    'copy', 'csv', 'excel', 'pdf', 'print'
-                                ]
-                            });
-                        } else {
-                            $('#livestockModalContent').html('<p>You have no livestock.</p>');
-                            $('#livestockModal').modal('show');
-                        }
-                        $('#livestockModal').on('hidden.bs.modal', function () {
-                            // Refresh the page
-                            location.reload();
-                        });
-                    },
-                    error: function () {
-                        $('#livestockModalContent').html('<p>An error occurred.</p>');
-                        $('#livestockModal').modal('show');
-                    }
-                });
-
-            }
-            // Function to add days to a date
-
-
-            $(function () {
-                var allCards = $('.project-card');
-
-                $('#searchString').on('keyup', function () {
-                    var value = $(this).val().toLowerCase();
-
-                    if (value === '') {
-                        // Reset visibility of all cards
-                        $('.project-card').show();
-
-                        // Calculate the number of cards that can fit in the available space
-                        var cardWidth = $('.project-card').width();
-                        var containerWidth = $('.grid-container').width();
-                        var numCards = Math.floor(containerWidth / cardWidth);
-
-                        // Show only the first 'numCards' cards
-                        $('.project-card').slice(0, numCards).show();
-
-                        // Re-order the cards in the grid
-                        $('.grid-container').each(function () {
-                            var cards = $(this).find('.project-card');
-                            cards.sort(function (a, b) {
-                                return parseInt($(a).data('order')) - parseInt($(b).data('order'));
-                            });
-                            $(this).empty().append(cards);
-                            // Simulate refresh of the page
-                            location.reload();
-                        });
-                    } else {
-                        var visibleCards = allCards.filter(function () {
-                            return $(this).text().toLowerCase().indexOf(value) > -1;
-                        });
-
-                        $('.project-card').hide();
-                        visibleCards.show();
-
-                        $('.grid-container').empty();
-                        visibleCards.each(function () {
-                            $('.grid-container').append($(this));
-
-
-                        });
-                    }
-                });
-            });
-
-            $(function () {
-                // Get the height of the simulationPeriod element
-                var height = $('#accordionCard #simulationPeriod').height();
-                // Set the min-height and max-height of the accordion card body to the height of the simulationPeriod element
-                $('#collapseThree').css({ 'min-height': height, 'max-height': height });
-            });
-
-
-
-
-            function buyLivestock() {
-                var idCoop = @Model.PersonList.FirstOrDefault().MyCoop.IdCoop;
-                // Make an AJAX request
-                $.ajax({
-                    url: '/Livestock/BuyLivestock', // Replace ControllerName with your actual controller name
-                    method: 'GET',
-                    data: { idCoop: idCoop }, // Replace yourCoopId with the appropriate coop ID value
-                    success: function (response) {
-                        // Handle the successful response
-                        // Assuming the response is HTML content
-                        $('#buyLivestockContent').html(response);
-
-                        // Open the modal
-                        $('#buyLivestockModal').modal('show');
-                    },
-                    error: function (xhr, status, error) {
-                        // Handle the error
-                        console.log(error);
-                    }
-                });
-            }
-
-            function refreshPage() {
-                // Refresh the page or perform any desired action
-            }
-
-            // Assuming you have a button or element to trigger the AJAX call
-            $('#buyLivestockButton').click(function () {
-                buyLivestock();
-            });
-
-
-            $(function () {
-                // Add event listener to edit button
-                $('.edit-btn').on('click', function (event) {
-                    event.preventDefault();
-                    var url = $(this).attr('href');
-                    $.ajax({
-                        type: 'GET',
-                        url: url,
-                        success: function (data) {
-                            $('#project-edit-modal-body').html(data);
-                            $('#project-edit-modal').modal('show');
-
-                            // Add event listener to modal
-                            $('#project-edit-modal').on('hidden.bs.modal', function () {
-                                // Remove focus from any element within modal
-                                $('#project-edit-modal').find(':focus').blur();
-                            });
-                        },
-                        error: function (xhr, status, error) {
-                            // Handle error
-                        }
-                    });
-                });
-            });
-            $(function () {
-                // Add event listener to edit button using event delegation
-                $('#membersTable').on('click', '.offlineMember-edit-btn', function (event) {
-                    event.preventDefault(); // prevent default behavior of the link
-                    var url = $(this).attr('href');
-                    var targetModal = $(this).data('target');
-                    var modalContent = $(targetModal).find('.modal-body');
-
-                    $.get(url, function (data) {
-                        modalContent.html(data); // display the modal content retrieved from the server
-                        $(targetModal).modal('show'); // display the modal
-                    });
-                });
-
-                // Add event listener to close button inside the modal
-                $('#membersTable').on('click', '.modal .close', function () {
-                    // Refresh the page
-                    location.reload();
-                });
-            });
-
-
-            $(function () {
-                $('.offlineMember-add-btn').on('click', function (event) {
-                    event.preventDefault(); // prevent default behavior of the link
-                    var url = $(this).attr('href');
-                    $.get(url, function (data) {
-                        $('#offlineMember-add').html(data); // display the project details in the div
-                        $('#offlineMember-add-modal').modal('show'); // display the modal
-                    });
-                });
-
-                // Add event listener to create project button
-
-            });
-
-
-
-            $('.project-create-btn').on('click', function (event) {
-                event.preventDefault(); // prevent default behavior of the link
-                var url = $(this).attr('href');
-                $.get(url, function (data) {
-                    $('#project-create').html(data); // display the project details in the div
-                    $('#project-create-modal').modal('show'); // display the modal
-                });
-            });
-
-
-            var table = $('#livestockTable').DataTable(); // initialize the DataTable
-
-            $('#filterDropdown').on('change', function () {
-                var filterValue = this.value;
-
-                if (filterValue === '') {
-                    table.search('').columns().search('').draw();
-                } else if (filterValue === 'paid') {
-                    table.column(3).search('checked').draw();
-                } else if (filterValue === 'unpaid') {
-                    table.column(3).search('').draw();
-                    table.column(3).nodes().to$().find('input[type="checkbox"]:not(:checked)').closest('tr').remove();
+                            </div>
+                        </div>
+                    </div>
                 }
-            });
-
-            $('#livestockTable').on('click', '.livestock-edit-btn', function (event) {
-                event.preventDefault(); // prevent default behavior of the link
-                var url = '@Url.Action("UpdateDetails", "Livestock")';
-                var livestockId = $(this).data('livestock-id');
-                var targetModal = '#livestockEdit-modal-' + livestockId;
-                var modalContent = $(targetModal).find('.modal-body');
-
-                // Append the livestockId to the URL
-                url += '?livestockId=' + livestockId;
-
-                $.get(url, function (data) {
-                    modalContent.html(data); // display the modal content retrieved from the server
-                    $(targetModal).modal('show'); // display the modal
-                });
-            });
-
-            // Add event listener to close button inside the modal
-            $('#livestockTable').on('click', '.modal .close', function () {
-                // Refresh the page
-                location.reload();
-            });
-
-            // Add event listener to close button inside the modal
-            $('#livestockTable').on('click', '.modal .close', function () {
-                // Refresh the page
-                location.reload();
-            });
-
-            // Add event listener to edit button using event delegation
-            $('#membersTable').on('click', '.offlineMember-edit-btn', function (event) {
-                event.preventDefault(); // prevent default behavior of the link
-                var url = $(this).attr('href');
-                var targetModal = $(this).data('target');
-                var modalContent = $(targetModal).find('.modal-body');
-
-                $.get(url, function (data) {
-                    modalContent.html(data); // display the modal content retrieved from the server
-                    $(targetModal).modal('show'); // display the modal
-                });
-            });
-
-            // Add event listener to close button inside the modal
-            $('#membersTable').on('click', '.modal .close', function () {
-                // Refresh the page
-                location.reload();
-            });
-            $('.zoom-effect').hover(
-                function () {
-                    // Get the goat image source from the corresponding row
-                    var imageUrl = $(this).find('img').attr('src');
-                    // Set the image source in the hover preview container
-                    $('.hover-preview-image').attr('src', imageUrl);
-                    // Show the hover preview container
-                    $('.hover-preview-container').show();
-                },
-                function () {
-                    // Hide the hover preview container when not hovering
-                    $('.hover-preview-container').hide();
+                @if (Model.PersonImages?.Any() == true)
+                {
+                    <div class="col-lg-6">
+                        <div class="summary-card h-100">
+                            <div class="text-muted small mb-2">Members</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var img in Model.PersonImages)
+                                {
+                                    <img src="@img.Url" alt="Person image" class="img-thumbnail" style="width: 120px; height: 120px; object-fit: cover;" />
+                                }
+                            </div>
+                        </div>
+                    </div>
                 }
             );
         });
@@ -2337,7 +845,6 @@
 
     </script>
 	}
-
 
 
 
