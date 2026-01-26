@@ -144,7 +144,7 @@ namespace Web.Cooperation.Controllers
             foreach (var projectBoard in peopleCoop.ProjectBoardList)
             {
                 var incorrectStepsInProject = projectBoard.Steps
-                    .Where(step => step.project != projectBoard.Project)
+                    .Where(step => step.ProjectId != projectBoard.Project.ProjectId)
                     .ToList();
 
                 incorrectSteps.AddRange(incorrectStepsInProject);
@@ -158,7 +158,7 @@ namespace Web.Cooperation.Controllers
             foreach (var step in incorrectSteps)
             {
                 var correctProjectBoard = peopleCoop.ProjectBoardList
-                    .FirstOrDefault(pb => pb.Project == step.project);
+                    .FirstOrDefault(pb => pb.Project.ProjectId == step.ProjectId);
 
                 correctProjectBoard?.Steps.Add(step);
             }
@@ -483,17 +483,13 @@ namespace Web.Cooperation.Controllers
                 applicationUser.LastName = model.Membre.Person.LastName;
                 //person.CoopUser = applicationUser;
                 // Create a new member object using the form values
-                var membre = new Model.Cooperative.Membre
-                {
-                    Person = new ConnectedMember
-                    {
-                        FirstName = model.Membre.Person.FirstName,
-                        LastName = model.Membre.Person.LastName,
-                        IdNumber = model.Membre.Person.IdNumber,
-                        CoopUser = applicationUser // Set this property to null as it is not used
-                    },
-                    FeesPerYear = model.Membre.FeesPerYear
-                };
+                var person = ConnectedMember.CreateFromUser(applicationUser);
+
+                var membre = Membre.Create(person, coop, model.Membre.FeesPerYear);
+                
+                    
+                   
+                
 
                 // Add the new member to the membres list of the coop object
                 coop.Membres.Add(membre);
