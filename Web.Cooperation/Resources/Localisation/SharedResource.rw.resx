@@ -117,11 +117,44 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CurrentBalance" xml:space="preserve">
+    <value>Amafaranga asigaye</value>
+  </data>
+  <data name="GrandTotal" xml:space="preserve">
+    <value>Igiteranyo rusange</value>
+  </data>
+  <data name="InitialInvestment" xml:space="preserve">
+    <value>Ishoramari ry’ibanze</value>
+  </data>
   <data name="NetBenefit" xml:space="preserve">
     <value>Inyungu</value>
     <comment>what benefice you can expect</comment>
   </data>
   <data name="News" xml:space="preserve">
     <value>Amakuru</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>Ntibihari</value>
+  </data>
+  <data name="NumberOfEmployees" xml:space="preserve">
+    <value>Umubare w’abakozi</value>
+  </data>
+  <data name="TotalFees" xml:space="preserve">
+    <value>Umusanzu wacu</value>
+  </data>
+  <data name="TotalExpenses" xml:space="preserve">
+    <value>Amafaranga yose yakoreshejwe</value>
+  </data>
+  <data name="Projects" xml:space="preserve">
+    <value>Imishinga n'Ibikorwa</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Abanyamuryango</value>
+  </data>
+  <data name="VisitOurFarm" xml:space="preserve">
+    <value>Uzaze urebe</value>
+  </data>
+  <data name="FinancialOverview" xml:space="preserve">
+    <value>Ubushobozi</value>
   </data>
 </root>

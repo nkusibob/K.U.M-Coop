@@ -117,11 +117,44 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CurrentBalance" xml:space="preserve">
+    <value>Current Balance</value>
+  </data>
+  <data name="GrandTotal" xml:space="preserve">
+    <value>Grand Total</value>
+  </data>
+  <data name="InitialInvestment" xml:space="preserve">
+    <value>Initial Investment</value>
+  </data>
   <data name="NetBenefit" xml:space="preserve">
     <value> Benefit </value>
     <comment>what benefice you can expect</comment>
   </data>
   <data name="News" xml:space="preserve">
     <value>News</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>Not Available</value>
+  </data>
+  <data name="NumberOfEmployees" xml:space="preserve">
+    <value>Number of Employees</value>
+  </data>
+  <data name="Totalfees" xml:space="preserve">
+    <value>Total Fees</value>
+  </data>
+  <data name="TotalExpenses" xml:space="preserve">
+    <value>Total Expenses</value>
+  </data>
+  <data name="Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="VisitOurFarm" xml:space="preserve">
+    <value>Visit our Farm</value>
+  </data>
+  <data name="FinancialOverview" xml:space="preserve">
+    <value>Financial Overview</value>
   </data>
 </root>
