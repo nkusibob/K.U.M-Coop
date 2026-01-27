@@ -3,7 +3,9 @@ using Business.Cooperative.Api;
 using Business.Cooperative.Api.RequestModel;
 using Business.Cooperative.BusinessModel;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.CodeAnalysis;
@@ -23,6 +25,7 @@ using Project = Model.Cooperative.Project;
 
 namespace Web.Cooperation.Controllers
 {
+
     public class CoopsController : Controller
     {
         private readonly CooperativeContext _context;
@@ -33,12 +36,30 @@ namespace Web.Cooperation.Controllers
         private  string apiprojectionResponse;
         private StringBuilder responseProjection = new StringBuilder();
 
+
+        DateTime dateTime;
+        private string monthWithYear;
+
         public CoopsController(CooperativeContext context, UserManager<ApplicationUser> userManager, IBusinessApiCallLogic apiClient)
         {
             _context = context;
             _userManager = userManager;
             getCoopBoard = CreatorManager.CreateCoopBoard(context);
             _apiClient = apiClient;
+        }
+
+        [HttpGet]
+        public IActionResult SetLanguage(string culture, string returnUrl = "/")
+        {
+
+         
+            Response.Cookies.Append(
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+                new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1) }
+            );
+
+            return LocalRedirect(returnUrl);
         }
 
         // GET: Coops
@@ -65,10 +86,12 @@ namespace Web.Cooperation.Controllers
         }
         // GET: Coops/Details/5
         [Authorize]
-        public async Task<IActionResult> Details(string searchString, decimal? globalBenefit, decimal? month )
+        public async Task<IActionResult> Details(string searchString, decimal? globalBenefit, decimal? month, int? year)
 
 
         {
+            
+
             ApplicationUser applicationUser = await _userManager.GetUserAsync(User);
             Membre connectedPerson = getCoopBoard.GetCurrentUser(applicationUser);
             if (connectedPerson == null)
@@ -82,40 +105,7 @@ namespace Web.Cooperation.Controllers
 
             FilteringSteps(peopleCoop);
 
-            // First, find the incorrect Steps and store them in a list
-            var incorrectSteps = new List<Model.Cooperative.StepProject>();
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                var incorrectStepsInProject = projectBoard.Steps
-                    .Where(step => step.project != projectBoard.Project)
-                    .ToList();
-
-                incorrectSteps.AddRange(incorrectStepsInProject);
-            }
-
-            // Next, remove the incorrect Steps from the wrong projects
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                projectBoard.Steps.RemoveAll(step => incorrectSteps.Contains(step));
-            }
-
-            // Now, associate the correct Steps with their respective Projects
-            foreach (var step in incorrectSteps)
-            {
-                var correctProjectBoard = peopleCoop.ProjectBoardList
-                    .FirstOrDefault(pb => pb.Project == step.project);
-
-                if (correctProjectBoard != null)
-                {
-                    correctProjectBoard.Steps.Add(step);
-                }
-            }
-
-            // Finally, you can update the database or save changes, depending on your implementation
-            // For example:
-            // dbContext.SaveChanges();
-
-            List<Project> projects = peopleCoop.ProjectBoardList.Select(x=> x.Project).ToList();
+            List<Project> projects = peopleCoop.ProjectBoardList.Select(x => x.Project).ToList();
             // Filter projects by search string
             if (!string.IsNullOrEmpty(searchString))
             {
@@ -187,43 +177,53 @@ namespace Web.Cooperation.Controllers
            })
            .ToList();
 
+            // Revenue keyed by (Year, Month) — culture-proof
             var soldGoats = _context.Livestock
                 .Where(goat => goat.IsSold && goat.SellDate != null)
                 .AsEnumerable()
-                .GroupBy(goat => goat.SellDate.Value.ToString("MMMM yyyy"))
-                .Select(group => new
+                .GroupBy(goat => (Year: goat.SellDate!.Value.Year, Month: goat.SellDate!.Value.Month))
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Sum(goat => goat.Price)
+                );
+
+            // Expenses grouped by (Year, Month)
+            // If item.Month is currently a string like "MMMM yyyy", parse it using CurrentCulture (TEMP).
+            // Long-term: change item.Month to numeric Year/Month and remove this parsing.
+            var expenseByMonth = expenseByCategoryAndDate
+                .AsEnumerable()
+                .GroupBy(item =>
                 {
-                    SellDate = group.Key,
-                    TotalPrice = group.Sum(goat => goat.Price)
-                })
-                .ToDictionary(x => x.SellDate, x => x.TotalPrice);
+                    var dt = DateTime.ParseExact(item.Month, "MMMM yyyy", CultureInfo.CurrentCulture);
+                    return (Year: dt.Year, Month: dt.Month);
+                });
 
-            // Group the expenseByCategoryAndDate list by month
-            var expenseByMonth = expenseByCategoryAndDate.GroupBy(item => item.Month);
-
-            // Calculate net profit by month (including year in the key)
+            // Calculate net profit by month
             var netProfitByMonthList = new List<(DateTime MonthYear, decimal NetProfit)>();
 
             foreach (var group in expenseByMonth)
             {
-                var monthWithYear = group.Key;
+                var key = group.Key; // (Year, Month)
                 var totalExpenses = group.Sum(item => item.Total);
 
+                var totalRevenue = soldGoats.TryGetValue(key, out var revenue)
+                    ? revenue
+                    : 0m;
 
-
-
-
-                var totalRevenue = soldGoats.ContainsKey(monthWithYear) ? soldGoats[monthWithYear] : 0;
                 var netProfit = totalRevenue - totalExpenses;
-                var dateTime = DateTime.ParseExact(monthWithYear, "MMMM yyyy", CultureInfo.InvariantCulture);
 
-                // Add to the list
+                // No parsing, no culture issues
+                var dateTime = new DateTime(key.Year, key.Month, 1);
+
                 netProfitByMonthList.Add((dateTime, netProfit));
-
             }
 
-            // Now you have the net profit list, and you can convert it to a dictionary if needed
-            var netProfitByMonth = netProfitByMonthList.ToDictionary(x => x.MonthYear.ToString("MMMM yyyy"), x => x.NetProfit);
+            // If you need a dictionary for charts/labels, format at the end (localized display)
+            var netProfitByMonth = netProfitByMonthList.ToDictionary(
+                x => x.MonthYear.ToString("MMMM yyyy", CultureInfo.CurrentUICulture),
+                x => x.NetProfit
+            );
+
 
 
 

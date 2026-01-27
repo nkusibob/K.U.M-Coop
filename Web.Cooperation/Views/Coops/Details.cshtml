@@ -1,5 +1,6 @@
-﻿@model Model.Cooperative.PeopleCoop
-@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
+﻿@using Web.Cooperation.Localisation
+@model Model.Cooperative.PeopleCoop
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Web.Cooperation.Localisation.SharedResource> L
 @{
 
 }
@@ -752,8 +753,18 @@
         <div class="card">
         <button class="card-header btn btn-outline-dark collapsed" id="headingZero" data-toggle="collapse" data-target="#collapseZero" aria-expanded="false" aria-controls="collapseZero">
             <div class="mb-0">
+                    <p>CurrentCulture: @System.Globalization.CultureInfo.CurrentCulture.Name</p>
+                    <p>CurrentUICulture: @System.Globalization.CultureInfo.CurrentUICulture.Name</p>
+
+                    <p>News found? @(!L["News"].ResourceNotFound)</p>
+                    <p>News value: @L["News"].Value</p>
+
+                    <p>NetBenefit found? @(!L["NetBenefit"].ResourceNotFound)</p>
+                    <p>NetBenefit value: @L["NetBenefit"].Value</p>
+
                 <p class="pull-right sameWidthButton">
-                  <h3>News</h3>
+                    
+                        <h3> @L["News"]</h3>
                 </p>
      
             </div>
@@ -794,6 +805,7 @@
 
                         <!-- First Carousel Item - Hello Message -->
                         <div class="carousel-item active">
+                                                            
                             <div class="project-card text-center container">
                                 <h3 class="text-wrap text-break text-responsive">Hello, @ViewBag.Title!</h3>
                                 <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@ViewBag.CoopPitch</h5>
@@ -1149,7 +1161,7 @@
                                 </p>
 
                                 <p>
-                                    @L["Net Benefit"]:
+                                    @L["NetBenefit"]:
                                     @(Model.Computed.NetBenefitFormatted ?? L["NotAvailable"].Value)
                                 </p>
                                 <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#livestockModal" id="IdLivestock">Go to Livestock</a>
