@@ -33,8 +33,16 @@ namespace Cooperative.Controllers
         [HttpGet("details/{livestockId}")]
         public async Task<ActionResult<Goat>> UpdateGoatDetails(int livestockId)
         {
-            var detailedGoat = await _farm.UpdateDetails(livestockId);
-            return Ok(detailedGoat);
+            try
+            {
+                var detailedGoat = await _farm.UpdateDetails(livestockId);
+                return Ok(detailedGoat);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
 
         [HttpPost("details/{livestockId}")]

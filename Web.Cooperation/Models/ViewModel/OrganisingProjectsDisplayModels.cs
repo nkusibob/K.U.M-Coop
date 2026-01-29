@@ -11,7 +11,7 @@ namespace Web.Cooperation.Models.ViewModel
         public Coop Coop { get; init; } = null!;
         public PeopleCoop PeopleCoop { get; init; } = null!;
         // keep the tuple type returned by GetProjection
-        public (List<ProjectBoard> projectBoardList, string totalEmployeeSalaryFormatted, string totalExpensesFormatted, string totalNetBenefitFormatted) ProjectionResult { get; init; }
+        public ProjectionResult ProjectionResult { get; init; }
     }
 
     public record OrganisingProjectsDisplayResult

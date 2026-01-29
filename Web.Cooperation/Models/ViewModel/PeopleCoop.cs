@@ -26,6 +26,9 @@ namespace Model.Cooperative
         public decimal GrandTotal { get; set; }
 
         public int NumberOfEmployees { get; set; }
+        public int EmployeeCount { get; set; }
+        public int NumberOfProjects { get; set; }
+
 
         public string? TotalProjectExpensesFormatted { get; set; }
         public string? NetBenefitFormatted { get; set; }
