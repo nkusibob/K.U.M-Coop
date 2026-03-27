@@ -108,7 +108,7 @@ namespace Web.Cooperation.Areas.Identity.Pages.Account
             ReturnUrl = returnUrl;
 
             ViewData["Coop"] = await _context.Coop.ToListAsync();
-            ViewData["SelectedCoopId"] = 0;  // Set your default selected value here
+            //ViewData["SelectedCoopId"] = 0;  // Set your default selected value here
 
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
