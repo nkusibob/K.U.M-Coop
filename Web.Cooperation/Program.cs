@@ -4,13 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Linq;
 using Web.Cooperation;
+using Web.Cooperation.Logic;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Your Startup pattern
 var startup = new Startup(builder.Configuration);
 startup.ConfigureServices(builder.Services);
-
+builder.Services.AddScoped<IGoatApplicationService, GoatDisplayService>();
+builder.Services.AddScoped<IGoatCalculationService, GoatCalculationService>();
 // Localization (do it once)
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 

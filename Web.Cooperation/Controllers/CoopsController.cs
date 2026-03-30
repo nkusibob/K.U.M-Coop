@@ -36,17 +36,19 @@ namespace Web.Cooperation.Controllers
 
         private  string apiprojectionResponse;
         private StringBuilder responseProjection = new StringBuilder();
-
+        private readonly IGoatApplicationService _goatApplicationService;
 
         DateTime dateTime;
         private string monthWithYear;
 
-        public CoopsController(CooperativeContext context, UserManager<ApplicationUser> userManager, IBusinessApiCallLogic apiClient)
+        public CoopsController(CooperativeContext context, UserManager<ApplicationUser> userManager,
+            IBusinessApiCallLogic apiClient, IGoatApplicationService goatApplicationService)
         {
             _context = context;
             _userManager = userManager;
             getCoopBoard = CreatorManager.CreateCoopBoard(context);
             _apiClient = apiClient;
+            _goatApplicationService = goatApplicationService;
         }
 
         [HttpGet]
@@ -124,7 +126,7 @@ namespace Web.Cooperation.Controllers
 
             ApplyPitch(peopleCoop, expense.EmployeeCount);
 
-            ApplyGoatComputed(peopleCoop);
+            ApplyGoatData(peopleCoop);
 
             await ApplyImagesAsync(peopleCoop);
 
@@ -158,13 +160,13 @@ namespace Web.Cooperation.Controllers
             //     .Distinct()
             //     .Count();
         }
-        private static void ApplyGoatComputed(PeopleCoop peopleCoop)
+        private  void ApplyGoatData(PeopleCoop peopleCoop)
         {
-            var goatService = new GoatService();
-            ManaginGoats(peopleCoop, goatService, out var goatInformation, out var projectedGoatCountInfo);
+            var goatService = new GoatCalculationService();
+            var result = _goatApplicationService.ComputeGoatData(peopleCoop);
 
-            peopleCoop.Computed.GoatInformation = goatInformation;
-            peopleCoop.Computed.ProjectedGoatCountInfo = projectedGoatCountInfo;
+            peopleCoop.Computed.GoatInformation = result.GoatInformation;
+            peopleCoop.Computed.ProjectedGoatCountInfo = result.ProjectedGoatCountInfo;
         }
         private static void ApplyPitch(PeopleCoop peopleCoop, int employeeCount)
         {
@@ -175,44 +177,7 @@ namespace Web.Cooperation.Controllers
                 $"which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
         }
 
-        private static void ManaginGoats(PeopleCoop peopleCoop, GoatService goatService, out List<string> goatInformation, out string projectedGoatCountInfo)
-        {
-            var goats = peopleCoop.Livestocks.Where(livestock => livestock.LivestockType == "Goat" && !livestock.IsSold).ToList();
-            // Calculate the food quantity and shelter size
-            decimal foodQuantity = goatService.CalculateFoodQuantity(goats);
-
-            decimal shelterSize = goatService.CalculateShelterSize(goats);
-
-            // Calculate meat production and manure production based on the number of goats
-            decimal totalWeight = goats.Sum(goat => goat.Weight);
-            decimal meatProduction = goatService.CalculateMeatProduction(totalWeight);
-            decimal manureProduction = goatService.CalculateManureProduction(goats.Count);
-            int numberOfYears = 1;
-            decimal mortalityPercentage = 5;
-            decimal averageKidsPerBirth = 2;
-
-            // Populate the ViewBag with the results
-            int maleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age >= 12); ;
-            int femaleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age >= 12);
-            int maleLambCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age < 12);
-            int femaleLambCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age < 12);
-            int projectedGoatCount = goatService.CalculateProjectedGoatCount(femaleAdultCount, maleAdultCount, numberOfYears, mortalityPercentage, averageKidsPerBirth);
-
-
-            goatInformation = new List<string>
-                    {
-                        $"For {maleAdultCount}  adult male goats",
-                        $"{femaleAdultCount}  adult female goats",
-                        $"{maleLambCount} male lambs",
-                        $"{femaleLambCount} female lambs",
-                        $"you will need to plan {foodQuantity} Kg/day of food",
-                        $"The shelter size should be {shelterSize} m²",
-                        $"The expected meat production is {meatProduction:0.##} Kg",
-                        $"and you can expect a manure production of {manureProduction} Kg per year"
-                    };
-            projectedGoatCountInfo = $"Based on the provided data of an initial count of {maleAdultCount + femaleAdultCount} goats, including a mortality rate of {mortalityPercentage}%, and an average of {averageKidsPerBirth} kids per birth, the projected goat count after {numberOfYears} year is estimated to be {projectedGoatCount} goats";
-        }
-
+     
 
 
         private static void FilteringSteps(PeopleCoop peopleCoop)

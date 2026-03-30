@@ -1,10 +1,11 @@
 ﻿using Model.Cooperative;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Web.Cooperation.Logic
 {
-    public class GoatService
+    public class GoatCalculationService : IGoatCalculationService
     {
         private const decimal SPACE_PER_GOAT_AND_LAMB = 1.20m;  // Space required per goat and lamb in square meters
         private const decimal SPACE_PER_ADULT_GOAT = 0.80m;  // Space required per adult goat in square meters
@@ -92,6 +93,8 @@ namespace Web.Cooperation.Logic
             // by summing the initial female count, initial male count, and total kids born.
             return (int)Math.Round(initialFemaleCount + initialMaleCount + totalKids);
         }
+
+       
 
     }
 }
