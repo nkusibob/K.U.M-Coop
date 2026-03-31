@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
@@ -12,7 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 var startup = new Startup(builder.Configuration);
 startup.ConfigureServices(builder.Services);
 builder.Services.AddScoped<IGoatApplicationService, GoatDisplayService>();
-builder.Services.AddScoped<IGoatCalculationService, GoatCalculationService>();
+
+
 // Localization (do it once)
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 

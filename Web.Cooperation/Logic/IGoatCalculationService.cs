@@ -19,5 +19,6 @@ namespace Web.Cooperation.Logic
             int numberOfYears,
             decimal mortalityPercentage,
             decimal averageKidsPerBirth);
+        object BuildStatisticsResponse(List<Livestock> livestocks, int numberOfYears, decimal mortalityPercentage, decimal averageKidsPerBirth);
     }
 }

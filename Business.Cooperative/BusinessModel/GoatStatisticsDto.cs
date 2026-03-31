@@ -1,7 +1,9 @@
-﻿namespace Web.Cooperation.Logic
+﻿namespace Business.Cooperative
 {
     public class GoatStatisticsDto
     {
+        public int TotalGoatCount { get; set; }
+
         public int MaleAdultCount { get; set; }
         public int FemaleAdultCount { get; set; }
         public int MaleKidCount { get; set; }

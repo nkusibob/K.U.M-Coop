@@ -1,65 +1,44 @@
-﻿using Model.Cooperative;
+﻿
+using Business.Cooperative.Api;
+using Model.Cooperative;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading.Tasks;
 
 namespace Web.Cooperation.Logic
 {
     public class GoatDisplayService : IGoatApplicationService
     {
-        private readonly IGoatCalculationService goatService;
+        private readonly IBusinessApiCallLogic _apiClient;
 
-        public GoatDisplayService(IGoatCalculationService goatCalculationService)
+        public GoatDisplayService(IBusinessApiCallLogic apiClient)
         {
-            goatService = goatCalculationService;
+            _apiClient = apiClient;
         }
-        public GoatComputedResult ComputeGoatData(PeopleCoop peopleCoop)
+
+        public async Task<GoatComputedResult> ComputeGoatData(int coopId)
         {
-            var goats = peopleCoop.Livestocks
-                .Where(livestock => livestock.LivestockType == "Goat" && !livestock.IsSold)
-                .ToList();
-
-            decimal foodQuantity = goatService.CalculateFoodQuantity(goats);
-            decimal shelterSize = goatService.CalculateShelterSize(goats);
-
-            decimal totalWeight = goats.Sum(goat => goat.Weight);
-            decimal meatProduction = goatService.CalculateMeatProduction(totalWeight);
-            decimal manureProduction = goatService.CalculateManureProduction(goats.Count);
-
-            int numberOfYears = 1;
-            decimal mortalityPercentage = 5;
-            decimal averageKidsPerBirth = 2;
-
-            int maleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age >= 12);
-            int femaleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age >= 12);
-            int maleKidCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age < 12);
-            int femaleKidCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age < 12);
-
-            int projectedGoatCount = goatService.CalculateProjectedGoatCount(
-                femaleAdultCount,
-                maleAdultCount,
-                numberOfYears,
-                mortalityPercentage,
-                averageKidsPerBirth);
+            var stats = await _apiClient.GetGoatStatisticsAsync(coopId);
 
             return new GoatComputedResult
             {
                 GoatInformation = new List<string>
-        {
-            $"For {maleAdultCount} adult male goats",
-            $"{femaleAdultCount} adult female goats",
-            $"{maleKidCount} male kids",
-            $"{femaleKidCount} female kids",
-            $"you will need to plan {foodQuantity} Kg/day of food",
-            $"The shelter size should be {shelterSize} m²",
-            $"The expected meat production is {meatProduction:0.##} Kg",
-            $"and you can expect a manure production of {manureProduction} Kg per year"
-        },
+                {
+                    $"For {stats.MaleAdultCount} adult male goats",
+                    $"{stats.FemaleAdultCount} adult female goats",
+                    $"{stats.MaleKidCount} male kids",
+                    $"{stats.FemaleKidCount} female kids",
+                    $"you will need to plan {stats.FoodQuantityPerDay:0.##} Kg/day of food",
+                    $"The shelter size should be {stats.ShelterSizeInSquareMeters:0.##} m²",
+                    $"The expected meat production is {stats.MeatProductionInKg:0.##} Kg",
+                    $"and you can expect a manure production of {stats.ManureProductionPerYearInKg:0.##} Kg per year"
+                },
                 ProjectedGoatCountInfo =
-                    $"Based on the provided data of an initial count of {maleAdultCount + femaleAdultCount} adult goats, " +
-                    $"including a mortality rate of {mortalityPercentage}%, and an average of {averageKidsPerBirth} kids per birth, " +
-                    $"the projected goat count after {numberOfYears} year is estimated to be {projectedGoatCount} goats"
+                    $"Based on the provided data of an initial count of {stats.MaleAdultCount + stats.FemaleAdultCount} adult goats, " +
+                    $"including a mortality rate of {stats.MortalityPercentage:0.##}%, and an average of {stats.AverageKidsPerBirth:0.##} kids per birth, " +
+                    $"the projected goat count after {stats.ProjectionYears} year(s) is estimated to be {stats.ProjectedGoatCount} goats."
             };
         }
 
+       
     }
 }

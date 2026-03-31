@@ -4,6 +4,7 @@ using Business.Cooperative.Api.RequestModel;
 using Business.Cooperative.BusinessModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
@@ -126,8 +127,9 @@ namespace Web.Cooperation.Controllers
 
             ApplyPitch(peopleCoop, expense.EmployeeCount);
 
-            ApplyGoatData(peopleCoop);
-
+            var GoatComputed = await _goatApplicationService.ComputeGoatData(coop.IdCoop);
+            peopleCoop.Computed.GoatInformation = GoatComputed.GoatInformation;
+            peopleCoop.Computed.ProjectedGoatCountInfo = GoatComputed.ProjectedGoatCountInfo;
             await ApplyImagesAsync(peopleCoop);
 
             // Prefer moving this into Computed too (instead of ViewBag)
@@ -136,7 +138,6 @@ namespace Web.Cooperation.Controllers
 
             return View(peopleCoop);
         }
-
 
         private async Task ApplyImagesAsync(PeopleCoop peopleCoop)
         {
@@ -160,14 +161,7 @@ namespace Web.Cooperation.Controllers
             //     .Distinct()
             //     .Count();
         }
-        private  void ApplyGoatData(PeopleCoop peopleCoop)
-        {
-            var goatService = new GoatCalculationService();
-            var result = _goatApplicationService.ComputeGoatData(peopleCoop);
-
-            peopleCoop.Computed.GoatInformation = result.GoatInformation;
-            peopleCoop.Computed.ProjectedGoatCountInfo = result.ProjectedGoatCountInfo;
-        }
+       
         private static void ApplyPitch(PeopleCoop peopleCoop, int employeeCount)
         {
             var memberCount = (peopleCoop.OfflineMembers?.Count ?? 0) + (peopleCoop.PersonList?.Count ?? 0);
@@ -176,9 +170,6 @@ namespace Web.Cooperation.Controllers
                 $"At our cooperative, we take pride in our community of members and employees, " +
                 $"which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
         }
-
-     
-
 
         private static void FilteringSteps(PeopleCoop peopleCoop)
         {

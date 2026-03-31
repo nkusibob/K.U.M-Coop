@@ -1,9 +1,10 @@
 ﻿using Model.Cooperative;
+using System.Threading.Tasks;
 
 namespace Web.Cooperation.Logic
 {
     public interface IGoatApplicationService
     {
-        GoatComputedResult ComputeGoatData(PeopleCoop peopleCoop);
+        Task<GoatComputedResult> ComputeGoatData(int idCoop);
     }
 }
