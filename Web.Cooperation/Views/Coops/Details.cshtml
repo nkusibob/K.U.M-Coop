@@ -1,5 +1,6 @@
-﻿@model Model.Cooperative.PeopleCoop
-@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
+﻿@using Web.Cooperation.Localisation
+@model Model.Cooperative.PeopleCoop
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Web.Cooperation.Localisation.SharedResource> L
 @{
 
 }
@@ -752,8 +753,10 @@
         <div class="card">
         <button class="card-header btn btn-outline-dark collapsed" id="headingZero" data-toggle="collapse" data-target="#collapseZero" aria-expanded="false" aria-controls="collapseZero">
             <div class="mb-0">
+                    
                 <p class="pull-right sameWidthButton">
-                  <h3>News</h3>
+                    
+                        <h3> @L["News"]</h3>
                 </p>
      
             </div>
@@ -794,9 +797,10 @@
 
                         <!-- First Carousel Item - Hello Message -->
                         <div class="carousel-item active">
+                                                            
                             <div class="project-card text-center container">
                                 <h3 class="text-wrap text-break text-responsive">Hello, @ViewBag.Title!</h3>
-                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@ViewBag.CoopPitch</h5>
+                                <h5 class="word-wrap:break-word;overflow-wrap: break-word;" style="width:80%;">@Model.Computed.CoopPitch</h5>
                             </div>
                         </div>
 
@@ -856,7 +860,7 @@
             <button class="card-header btn btn-outline-dark collapsed" id="headingOne" data-toggle="collapse" data-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
                 <div class="mb-0">
                     <p class="pull-right sameWidthButton">
-                        <h3>Projects</h3>
+                        <h3>@L["Projects"]</h3>
                      
                     </p>
                     <p class="text-right">
@@ -961,7 +965,7 @@
             </div>
             <button class="card-header btn btn-outline-dark" id="headingTwo" data-toggle="collapse" data-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
                 <div class="mb-0">
-                    <h3 class="pull-right sameWidthButton">  Members</h3>
+                    <h3 class="pull-right sameWidthButton"> @L["Members"] </h3>
                     <p class="text-right">
                         <h5>@L["TotalFees"]: @Model.SumFees.ToString("0.##") €</h5>
                     </p>
@@ -1104,11 +1108,14 @@
             </div>
             <button class="card-header btn btn-outline-dark collapsed sameWidthButton" id="headingThree" data-toggle="collapse" data-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
                 <div class="mb-0">
-                    <h3 class="pull-right"> Financial Overview  </h3>
+                    <h3 class="pull-right"> @L["FinancialOverview"]  </h3>
 
                 </div>
                 <p class="text-right ">
-                    <h5>@ViewBag.CurrentBalance</h5>
+                    <h5>
+                        @L["Current Balance"]:
+                        @Model.Computed.CurrentBalance.ToString("0.##")
+                    </h5>
 
                 </p>
             </button>
@@ -1134,22 +1141,22 @@
                                 <h3>Active</h3>
 
                                 <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#InitialBudgetModal">
-                                    @L["Initial Investment"] :
+                                    @L["InitialInvestment"] :
                                     @Model.InitialInvestiment.ToString("0.##") €
                                 </a>
 
                                 <p>
-                                    @L["Total Fees"]:
+                                    @L["TotalFees"]:
                                     @Model.SumFees.ToString("0.##") €
                                 </p>
 
                                 <p>
-                                    @L["Current Balance"]:
+                                    @L["CurrentBalance"]:
                                     @Model.Computed.CurrentBalance.ToString("0.##") €
                                 </p>
 
                                 <p>
-                                    @L["Net Benefit"]:
+                                    @L["NetBenefit"]:
                                     @(Model.Computed.NetBenefitFormatted ?? L["NotAvailable"].Value)
                                 </p>
                                 <a href="#" class="btn btn-outline-dark" data-toggle="modal" data-target="#livestockModal" id="IdLivestock">Go to Livestock</a>
@@ -1407,7 +1414,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        @foreach (var kvp in ViewBag.ExpenseByCategory)
+                                                        @foreach (var kvp in Model.Computed.ExpenseByCategory)
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@kvp.Key</td>
@@ -1445,7 +1452,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="expenseTableBody">
-                                                        @foreach (var item in ViewBag.ExpenseByCategoryAndDate)
+                                                        @foreach (var item in Model.Computed.ExpenseByCategoryAndDate)
                                                         {
                                                             <tr class="zoom-effect">
                                                                 <td>@item.Category</td>
@@ -1467,7 +1474,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                        @foreach (var item in ViewBag.soldLivestock)
+                                                        @foreach (var item in Model.Computed.SoldLivestock)
                                                         {
                                                             <tr>
                                                                 <td>Livestock selling</td>
@@ -1489,7 +1496,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody id="sellTableBody">
-                                                            @foreach (var item in ViewBag.netProfitByMonth)
+                                                            @foreach (var item in Model.Computed.NetProfitByMonth)
                                                         {
                                                                 <tr class="zoom-effect">
                                                                 
@@ -1525,7 +1532,7 @@
             </div>
             <button class="card-header btn btn-outline-dark collapsed sameWidthButton" id="headingFour" data-toggle="collapse" data-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
                 <div class="mb-0">
-                    <h3 class="pull-right">Visit our Farm </h3>
+                    <h3 class="pull-right"> @L["VisitOurFarm"] </h3>
                 </div>
             </button>
             <div id="collapseFour" class="collapse" aria-labelledby="headingFour" data-parent="#accordion">
@@ -1624,7 +1631,7 @@
                             <div class="goat-information">
                                 <h4>Goat Information:</h4>
                                 <ul>
-                                    @foreach (var info in ViewBag.GoatInformation)
+                                    @foreach (var info in Model.Computed.GoatInformation)
                                     {
                                         <li>@info</li>
                                     }
@@ -1633,25 +1640,25 @@
 
                             <div class="projected-goat-count">
                                 <h4>Projected Goat Count:</h4>
-                                <p>@ViewBag.ProjectedGoatCountInfo</p>
+                                <p>@Model.Computed.ProjectedGoatCountInfo</p>
                             </div>
                             <div id="livestockImageCarousel" class="carousel slide carousel-fade" data-ride="carousel">
                                 <div class="carousel-inner">
-                                    @if (ViewBag.Images != null && ViewBag.Images.Count > 0 && ViewBag.Images[0].Livestock !=null)
+                                    @if (Model.Computed.Images != null && Model.Computed.Images.Count > 0 && Model.Computed.Images[0].Livestock != null)
                                     {
                                         <div class="carousel-item active">
-                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                            <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Computed.Images[0].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                             <div class="carousel-caption">
 
-                                                <h5>@ViewBag.Images[0].Livestock.Name</h5>
+                                                <h5>@Model.Computed.Images[0].Livestock.Name</h5>
                                             </div>
                                         </div>
-                                        @for (var i = 1; i < ViewBag.Images.Count; i++)
+                                        @for (var i = 1; i < Model.Computed.Images.Count; i++)
                                         {
                                             <div class="  carousel-item">
-                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(ViewBag.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
+                                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(Model.Computed.Images[i].Data)" class="d-block w-100 livestock-carousel-image" alt="Goat Image">
                                                 <div class="carousel-caption">
-                                                    <h5>@ViewBag.Images[i].Livestock.Name</h5>
+                                                    <h5>@Model.Computed.Images[i].Livestock.Name</h5>
                                                 </div>
                                             </div>
                                         }

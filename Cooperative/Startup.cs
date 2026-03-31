@@ -30,7 +30,7 @@ namespace Cooperative
             services.AddScoped<GoatHerd>(); // Register GoatHerd as a scoped service
             services.AddScoped<GoatFarm>();
             services.AddScoped<GoatRepository>();
-              
+            services.AddScoped<IGoatCalculationService, GoatCalculationService>();
 
             services.AddDbContext<CooperativeContext>(item => item.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
             services.AddControllersWithViews()
