@@ -184,22 +184,17 @@ namespace Web.Cooperation.Controllers
                 incorrectSteps.AddRange(incorrectStepsInProject);
             }
 
-            // Next, remove the incorrect Steps from the wrong projects
             foreach (var projectBoard in peopleCoop.ProjectBoardList)
             {
                 projectBoard.Steps.RemoveAll(step => incorrectSteps.Contains(step));
             }
 
-            // Now, associate the correct Steps with their respective Projects
             foreach (var step in incorrectSteps)
             {
                 var correctProjectBoard = peopleCoop.ProjectBoardList
                     .FirstOrDefault(pb => pb.Project.ProjectId == step.ProjectId);
 
-                if (correctProjectBoard != null)
-                {
-                    correctProjectBoard.Steps.Add(step);
-                }
+                correctProjectBoard?.Steps.Add(step);
             }
         }
         private async Task<(Coop Coop, PeopleCoop PeopleCoop)?> LoadContextAsync()
@@ -333,9 +328,6 @@ namespace Web.Cooperation.Controllers
                 }
             }
 
-            //responseProjection.AppendLine($"Overall Financial Summary:");
-            //responseProjection.AppendLine($"For {projectBoardList.Count} projects ({GetProjectNames(projectBoardList)}), allocate {projectBoardList.Count} employees to tasks. The total expenses amount to {totalExpenses:0.000}€, resulting in a net benefit of {totalNetBenefit:0.000}€.");
-            ViewBag.Projection = responseProjection.ToString();
             string totalEmployeeSalaryFormatted = totalEmployeeSalary.ToString("0.##");
             string totalExpensesFormatted = totalExpenses.ToString("0.##");
             string totalNetBenefitFormatted = totalNetBenefit.ToString("0.##");
@@ -462,17 +454,13 @@ namespace Web.Cooperation.Controllers
                 applicationUser.LastName = model.Membre.Person.LastName;
                 //person.CoopUser = applicationUser;
                 // Create a new member object using the form values
-                var membre = new Model.Cooperative.Membre
-                {
-                    Person = new ConnectedMember
-                    {
-                        FirstName = model.Membre.Person.FirstName,
-                        LastName = model.Membre.Person.LastName,
-                        IdNumber = model.Membre.Person.IdNumber,
-                        CoopUser = applicationUser // Set this property to null as it is not used
-                    },
-                    FeesPerYear = model.Membre.FeesPerYear
-                };
+                var person = ConnectedMember.CreateFromUser(applicationUser);
+
+                var membre = Membre.Create(person, coop, model.Membre.FeesPerYear);
+                
+                    
+                   
+                
 
                 // Add the new member to the membres list of the coop object
                 coop.Membres.Add(membre);
