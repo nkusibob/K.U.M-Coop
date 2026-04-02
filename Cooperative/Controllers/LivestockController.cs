@@ -1,4 +1,5 @@
-﻿using Business.Cooperative.Api;
+﻿using Business.Cooperative;
+using Business.Cooperative.Api;
 using Business.Cooperative.Api.RequestModel;
 using Business.Cooperative.BusinessModel;
 using Microsoft.AspNetCore.Mvc;
@@ -15,15 +16,27 @@ namespace Cooperative.Controllers
     {
         private readonly CooperativeContext _context;
         private readonly IFarm<Goat> _farm; // Use IFarm<Goat> instead of IFarm<Livestock>
-
-        public LivestockController(CooperativeContext context, GoatFarm farm) // Use GoatFarm as the implementation
+        private readonly IGoatCalculationService _goatCalculationService;
+        public LivestockController(
+         CooperativeContext context,
+         GoatFarm farm,
+         IGoatCalculationService goatCalculationService)
         {
             _context = context;
             _farm = farm;
+            _goatCalculationService = goatCalculationService;
         }
 
         // Existing actions
+        [HttpGet("statistics/{coopId}")]
+        public async Task<IActionResult> GetGoatStatistics(int coopId)
+        {
+            var goats = await _farm.ListAvailableLivestock(coopId);
 
+            var stats = _goatCalculationService.BuildStatisticsResponse(goats);
+
+            return Ok(stats);
+        }
         [HttpGet("available/{coopId}")]
         public async Task<ActionResult<List<Goat>>> GetAvailableGoats(int coopId) 
         {
@@ -33,8 +46,16 @@ namespace Cooperative.Controllers
         [HttpGet("details/{livestockId}")]
         public async Task<ActionResult<Goat>> UpdateGoatDetails(int livestockId)
         {
-            var detailedGoat = await _farm.UpdateDetails(livestockId);
-            return Ok(detailedGoat);
+            try
+            {
+                var detailedGoat = await _farm.UpdateDetails(livestockId);
+                return Ok(detailedGoat);
+            }
+            catch (Exception ex)
+            {
+
+                throw;
+            }
         }
 
         [HttpPost("details/{livestockId}")]

@@ -187,7 +187,7 @@ namespace Web.Cooperation.Controllers
 
             // Retrieve the existing StepProject object from the database
             var step = await _context.StepProject
-                .Include(sp => sp.ProjectId)
+                .Include(sp => sp.Project)
                 .FirstOrDefaultAsync(sp => sp.StepProjectId == id);
 
             // Check if the StepProject object exists
