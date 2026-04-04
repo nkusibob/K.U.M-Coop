@@ -99,11 +99,12 @@ namespace Web.Cooperation.Logic
                 .Select(x => x.Person)
                 .FirstOrDefault();
 
-            CoopManager employeeManager = _context.Manager
-                .Include(x => x.ManagedEmployees)
-                    .ThenInclude(me => me.Person) // include person details of managed employees
-                .Include(n => n.Person)
-                .FirstOrDefault(p => p.Project == project);
+            var employeeManager = _context.Manager
+              .Include(x => x.ManagedEmployees)
+                  .ThenInclude(me => me.Person)
+              .Include(x => x.Person)
+              .FirstOrDefault(x => x.Project.ProjectId == project.ProjectId);
+
             GetStepsDetailsPerProject(project, employeeManager);
             employeeManager.ProjectBudget = project.ProjectBudget;
 
@@ -125,7 +126,7 @@ namespace Web.Cooperation.Logic
                     .ToList();
             }
 
-            employeeManager.UpdateBudget(_context);
+            employeeManager.UpdateBudget();
 
             ProjectBoard projectBoard = CreatorManager.CreateProjectBoard();
             projectBoard.TotalStepsBudget = employeeManager.ManagerSalary + employeeManager.AfterStepBudget;
@@ -141,15 +142,10 @@ namespace Web.Cooperation.Logic
             return projectBoard;
         }
 
-        private void GetStepsDetailsPerProject(Project project, CoopManager employeeManager)
-        {
-            if (employeeManager != null)
-            {
-                // Get managerIds for later use
-                List<int> managerIds = _context.Manager
-                    .Where(m => m.Person.PersonId == employeeManager.PersonId)
-                    .Select(m => m.ManagerId)
-                    .ToList();
+        //private List<EmployeeStepsForProject> GetStepsDetailsPerProject( Project project,CoopManager manager)
+        //{
+        //    if (manager == null)
+        //        return [];
 
                 // Get the list of step projects for the current project
                 var stepProjectListCurrentProject = _context.StepProject
@@ -285,7 +281,7 @@ namespace Web.Cooperation.Logic
                 // If the Person property is null, set it to the associated Person entity
                 if (item.Membre.Person != null)
                 {
-                    item.Membre.Person = (ConnectedMember)item.Person;
+                    item.Membre.SyncContactFromPerson();
                 }
             }
             List<Membre> OnlineMembers = _context.Membre

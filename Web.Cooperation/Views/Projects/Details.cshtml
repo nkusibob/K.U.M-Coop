@@ -237,7 +237,7 @@
                                 <div class="card-body btn-outline-light project-card card-employee">
                                     <button type="button" class="btn btn-outline-dark pull-right">
                                         <p style="margin: 5px;">
-                                            <i>@ViewBag.GeneratedProduction €</i>
+                                            <i>@ViewBag.GeneratedProduction FRW</i>
                                         </p>
                                     </button>
                                     <button type="button" class="btn btn-outline-dark pull-right" style="border: 2px solid;">
@@ -315,12 +315,13 @@
                                                                     </span>
                                                                 </div>
                                                                 <div class="step-project-body">
+
                                                                     <p class="step-project-review-date">
                                                                         <strong>Review Date:</strong> @step.ReviewDate
                                                                         <div class="step-project-details">
                                                                             <span class="step-project-start-date"><strong>Start Date:</strong> @step.StartingDate</span>
                                                                         </div>
-                                                                        <span class="step-project-budget"><strong>Budget:</strong> @step.StepBudget.ToString("0.##")€</span>
+                                                                        <span class="step-project-budget"><strong>Budget:</strong> @step.StepBudget.ToString("0.##")FRW</span>
                                                                     </p>
                                                                 </div>
                                                                 <div class="employee-name text-responsive text-right">@employee.Person.FirstName, @employee.Person.LastName </div>

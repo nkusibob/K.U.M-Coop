@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Model.Cooperative;
 using Model.Cooperative.Model;
+
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
@@ -182,34 +183,15 @@ namespace Web.Cooperation.Areas.Identity.Pages.Account
 
                     await _userManager.UpdateAsync(user);
                 }
-
+                var newPerson = ConnectedMember.CreateFromUser(user);
                 // 5) Create Person linked to this user
-                var newPerson = new ConnectedMember
-                {
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    PhoneNumber = user.PhoneNumber,
-                    City = user.City,
-                    Country = user.Country,
-
-                    CoopUser = user // ✅ link Person -> ApplicationUser
-                };
-
+               
                 _context.Person.Add(newPerson);
                 await _context.SaveChangesAsync(); // get PersonId
 
                 // 6) Create Membre linked to existing Coop + Person
-                var membre = new Membre
-                {
-                    // Recommended if you add FK properties:
-                    // PersonId = newPerson.PersonId,
-                    // MyCoopId = coop.IdCoop,
-
-                    Person = newPerson,
-                    MyCoop = coop,
-
-                    FeesPerYear = user.Fees
-                };
+                var membre = Membre.Create(newPerson, coop, user.Fees);
+             
 
                 _context.Membre.Add(membre);
                 await _context.SaveChangesAsync();
