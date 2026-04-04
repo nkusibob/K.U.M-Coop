@@ -1278,8 +1278,8 @@
                                                         {
                                                             foreach (var step in projectBoard.Steps)
                                                             {
-                                                                var managerSalary = step.Employee.Manager.ManagerSalary;
-                                                                var employeeSalaryPerDay = step.Employee.DailySalary;
+                                                                var managerSalary = step?.Employee?.Manager?.ManagerSalary ?? 0;
+                                                                var employeeSalaryPerDay = step?.Employee?.DailySalary ?? 0;
                                                                 var stepBudget = step.StepBudget;
 
                                                                 decimal stepTotalSalary = step.NbreOfDays * employeeSalaryPerDay;

@@ -104,7 +104,6 @@ namespace Web.Cooperation.Controllers
             ViewBag.id = coop.IdCoop;
             ViewData["Title"] = coop.CoopName + " Coop";
 
-            FilteringSteps(peopleCoop);
 
             FilterProjects(peopleCoop, searchString);
 
@@ -113,7 +112,7 @@ namespace Web.Cooperation.Controllers
                 var projectionResult = await BuildProjectionAsync(peopleCoop);
                 ApplyProjectComputed(coop, peopleCoop, projectionResult, globalBenefit, month);
             }
-           
+
             var financeInput = MapToFinanceInput.Map(peopleCoop);
 
             var soldLivestock = await _context.Livestock
@@ -122,23 +121,7 @@ namespace Web.Cooperation.Controllers
 
             var financeResult = _financeComputationService.Compute(financeInput, soldLivestock);
 
-          
-            // push computed results into PeopleCoop.Computed
-            peopleCoop.Computed.EmployeeCount = financeResult.EmployeeCount;
-            peopleCoop.Computed.ExpenseByCategory = financeResult.ExpenseByCategory;
-            peopleCoop.Computed.ExpenseByCategoryAndDate = financeResult.ExpenseByCategoryAndDate;
-            peopleCoop.Computed.SoldLivestock = financeResult.SoldLivestock;
-         
-
-            // add salary into expense category (your original behavior)
-            financeResult.ExpenseByCategory["Salary"] = financeResult.TotalEmployeeSalary;
-            peopleCoop.Computed.ExpenseByCategory = financeResult.ExpenseByCategory;
-
-            ApplyPitch(peopleCoop, financeResult.EmployeeCount);
-
-            var GoatComputed = await _goatApplicationService.ComputeGoatData(coop.IdCoop);
-            peopleCoop.Computed.GoatInformation = GoatComputed.GoatInformation;
-            peopleCoop.Computed.ProjectedGoatCountInfo = GoatComputed.ProjectedGoatCountInfo;
+            await PopulateComputedDataAsync(coop, peopleCoop, financeResult);
             await ApplyImagesAsync(peopleCoop);
 
             // Prefer moving this into Computed too (instead of ViewBag)
@@ -146,6 +129,33 @@ namespace Web.Cooperation.Controllers
             ViewBag.NumberOfProjects = peopleCoop.Computed.NumberOfProjects; // keep for now if view still uses it
 
             return View(peopleCoop);
+        }
+
+        private async Task PopulateComputedDataAsync(Coop coop,PeopleCoop peopleCoop,FinanceComputedResult financeResult)
+        {
+            var computed = peopleCoop.Computed;
+
+            // Clone dictionary to avoid mutating source
+            computed.ExpenseByCategory = new Dictionary<string, decimal>(
+                financeResult.ExpenseByCategory
+            );
+
+            // Map basic values
+            computed.EmployeeCount = financeResult.EmployeeCount;
+            computed.ExpenseByCategoryAndDate = financeResult.ExpenseByCategoryAndDate;
+            computed.SoldLivestock = financeResult.SoldLivestock;
+
+            // Enrich data
+            computed.ExpenseByCategory["Salary"] = financeResult.TotalEmployeeSalary;
+
+            ApplyPitch(peopleCoop, computed.EmployeeCount);
+
+            // Fetch external goat data
+            var goatData = await _goatApplicationService
+                .ComputeGoatData(coop.IdCoop);
+
+            computed.GoatInformation = goatData.GoatInformation;
+            computed.ProjectedGoatCountInfo = goatData.ProjectedGoatCountInfo;
         }
 
         private async Task ApplyImagesAsync(PeopleCoop peopleCoop)
@@ -179,38 +189,7 @@ namespace Web.Cooperation.Controllers
                 $"At our cooperative, we take pride in our community of members and employees, " +
                 $"which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
         }
-
-        private static void FilteringSteps(PeopleCoop peopleCoop)
-        {
-            // First, find the incorrect Steps and store them in a list
-            var incorrectSteps = new List<Model.Cooperative.StepProject>();
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                var incorrectStepsInProject = projectBoard.Steps
-                    .Where(step => step.ProjectId != projectBoard.Project.ProjectId)
-                    .ToList();
-
-                incorrectSteps.AddRange(incorrectStepsInProject);
-            }
-
-            // Next, remove the incorrect Steps from the wrong projects
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                projectBoard.Steps.RemoveAll(step => incorrectSteps.Contains(step));
-            }
-
-            // Now, associate the correct Steps with their respective Projects
-            foreach (var step in incorrectSteps)
-            {
-                var correctProjectBoard = peopleCoop.ProjectBoardList
-                    .FirstOrDefault(pb => pb.Project.ProjectId == step.ProjectId);
-
-                if (correctProjectBoard != null)
-                {
-                    correctProjectBoard.Steps.Add(step);
-                }
-            }
-        }
+      
         private async Task<(Coop Coop, PeopleCoop PeopleCoop)?> LoadContextAsync()
         {
             var applicationUser = await _userManager.GetUserAsync(User);

@@ -55,108 +55,6 @@ namespace Web.Cooperation.Logic
 
 
 
-        internal ProjectBoard GetProjectBoardAsync(Project project)
-        {
-            ConnectedMember manager = _context.Manager
-                .Include(x => x.Project)
-                .Where(p => p.Project == project)
-                .Select(x => x.Person)
-                .FirstOrDefault();
-
-            var employeeManager = _context.Manager
-              .Include(x => x.ManagedEmployees)
-                  .ThenInclude(me => me.Person)
-              .Include(x => x.Person)
-              .FirstOrDefault(x => x.Project.ProjectId == project.ProjectId);
-
-            GetStepsDetailsPerProject(project, employeeManager);
-            employeeManager.ProjectBudget = project.ProjectBudget;
-
-            List<Employee> employees = employeeManager.ManagedEmployees.ToList();
-            MoveStepsWithValuesToCollection(employees);
-
-            employeeManager.UpdateBudget(_context);
-
-            ProjectBoard projectBoard = CreatorManager.CreateProjectBoard();
-            projectBoard.TotalStepsBudget = employeeManager.ManagerSalary + employeeManager.AfterStepBudget;
-            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
-            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
-            projectBoard.Project = project;
-            projectBoard.Employees = employees;
-            projectBoard.coopManager = employeeManager;
-            projectBoard.Steps = employees.SelectMany(e => e.Steps).ToList();
-
-            return projectBoard;
-        }
-
-        private void GetStepsDetailsPerProject(Project project, CoopManager employeeManager)
-        {
-            if (employeeManager != null)
-            {
-                // Get managerIds for later use
-                List<int> managerIds = _context.Manager
-                    .Where(m => m.Person.PersonId == employeeManager.PersonId)
-                    .Select(m => m.ManagerId)
-                    .ToList();
-
-                // Get the list of step projects for the current project
-                var stepProjectListCurrentProject = _context.StepProject
-                  .Where(p => p.ProjectId == project.ProjectId)
-                  .Include(e => e.Employee)
-                      .ThenInclude(p => p.Person)
-                  .Include(sc => sc.StepCategorie) // Include StepCategorie entity
-                  .ToList();
-
-
-                // Loop through each managed employee
-                foreach (var employee in employeeManager.ManagedEmployees)
-                {
-                    // If the employee's steps collection is null, initialize it as an empty list
-                    if (employee.Steps == null)
-                    {
-                        employee.Steps = new List<StepProject>();
-                    }
-                    else
-                    {
-                        // Filter the employee's steps based on the project name and remove duplicates
-                        employee.Steps = employee.Steps
-                            .Where(s => s.ProjectId > 0 && s.ProjectId == project.ProjectId)
-                            .Distinct()
-                            .ToList();
-                    }
-                }
-
-                // Add any employees from the step project list who are not already in the managed employees list
-                if (managerIds.Count > 0)
-                {
-                    foreach (var item in stepProjectListCurrentProject)
-                    {
-                        if (!employeeManager.ManagedEmployees.Contains(item.Employee))
-                        {
-                            employeeManager.ManagedEmployees.Add(item.Employee);
-                        }
-                    }
-                }
-            }
-        }
-
-        private void MoveStepsWithValuesToCollection(List<Employee> employees)
-        {
-            employees.RemoveAll(employee => employee == null);
-            foreach (var employee in employees)
-            {
-                if (employee.Steps.Count == 0 && employee.Step != null)
-                {
-                    var stepWithValue = employee.Step;
-
-                    if (stepWithValue != null)
-                    {
-                        employee.Steps = new List<StepProject> { stepWithValue };
-                        employee.Step = null;
-                    }
-                }
-            }
-        }
         internal Membre GetConnectedMember(ApplicationUser applicationUser)
         {
             Membre connectedPerson = GetCurrentUser(applicationUser);
@@ -192,8 +90,106 @@ namespace Web.Cooperation.Logic
             return coopProject;
         }
 
-       
 
+        internal ProjectBoard GetProjectBoardAsync(Project project)
+        {
+            ConnectedMember manager = _context.Manager
+                .Include(x => x.Project)
+                .Where(p => p.Project == project)
+                .Select(x => x.Person)
+                .FirstOrDefault();
+
+            CoopManager employeeManager = _context.Manager
+                .Include(x => x.ManagedEmployees)
+                    .ThenInclude(me => me.Person) // include person details of managed employees
+                .Include(n => n.Person)
+                .FirstOrDefault(p => p.Project == project);
+            GetStepsDetailsPerProject(project, employeeManager);
+            employeeManager.ProjectBudget = project.ProjectBudget;
+
+            List<Employee> employees = employeeManager.ManagedEmployees.ToList();
+            var projectSteps = _context.StepProject
+                .Where(s => s.Project != null && s.Project.ProjectId == project.ProjectId)
+                .Include(s => s.StepCategorie)
+                .Include(s => s.Employee)
+                    .ThenInclude(e => e.Manager)
+                .Include(s => s.Employee)
+                    .ThenInclude(e => e.Person)
+                .ToList();
+
+            foreach (var employee in employees.Where(e => e != null))
+            {
+                employee.Steps = projectSteps
+                    .Where(s => s.Employee != null && s.Employee.EmployeeId == employee.EmployeeId)
+                    .Distinct()
+                    .ToList();
+            }
+
+            employeeManager.UpdateBudget(_context);
+
+            ProjectBoard projectBoard = CreatorManager.CreateProjectBoard();
+            projectBoard.TotalStepsBudget = employeeManager.ManagerSalary + employeeManager.AfterStepBudget;
+            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
+            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
+            projectBoard.Project = project;
+            projectBoard.Employees = employees;
+            projectBoard.coopManager = employeeManager;
+            //projectBoard.Employees.FirstOrDefault().Manager.ExpenseBudget = employeeManager.ExpenseBudget;
+            // Add the step projects associated with each employee to the Steps property of ProjectBoard
+            projectBoard.Steps = projectSteps;
+
+            return projectBoard;
+        }
+
+        private void GetStepsDetailsPerProject(Project project, CoopManager employeeManager)
+        {
+            if (employeeManager != null)
+            {
+                // Get managerIds for later use
+                List<int> managerIds = _context.Manager
+                    .Where(m => m.Person.PersonId == employeeManager.PersonId)
+                    .Select(m => m.ManagerId)
+                    .ToList();
+
+                // Get the list of step projects for the current project
+                var stepProjectListCurrentProject = _context.StepProject
+                  .Where(p => p.Project.ProjectId == project.ProjectId)
+                  .Include(e => e.Employee)
+                      .ThenInclude(e => e.Manager)
+                  .Include(e => e.Employee)
+                      .ThenInclude(p => p.Person)
+                  .Include(sc => sc.StepCategorie) // Include StepCategorie entity
+                  .ToList();
+
+
+                // Add any employees from the step project list who are not already in the managed employees list
+                if (managerIds.Count > 0)
+                {
+                    foreach (var item in stepProjectListCurrentProject)
+                    {
+                        if (item.Employee != null &&
+                            !employeeManager.ManagedEmployees.Any(e => e != null && e.EmployeeId == item.Employee.EmployeeId))
+                        {
+                            employeeManager.ManagedEmployees.Add(item.Employee);
+                        }
+                    }
+                }
+
+                // Bind only steps from the current project to every managed employee
+                foreach (var employee in employeeManager.ManagedEmployees)
+                {
+                    if (employee == null)
+                    {
+                        continue;
+                    }
+
+                    employee.Steps = stepProjectListCurrentProject
+                        .Where(s => s.Employee != null && s.Employee.EmployeeId == employee.EmployeeId)
+                        .Distinct()
+                        .ToList();
+                }
+            }
+        }
 
 
 

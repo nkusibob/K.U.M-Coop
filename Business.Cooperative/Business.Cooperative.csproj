@@ -28,6 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Folder Include="Application\Projects\Simulation\" />
 		<Folder Include="BusinessModel\Interface\" />
 	</ItemGroup>
 

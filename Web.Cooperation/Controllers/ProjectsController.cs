@@ -33,7 +33,7 @@ namespace Web.Cooperation.Controllers
         private readonly CooperativeContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly GetCoopBoard getCoopBoard;
-        private const string URL = "https://sub.domain.com/objects.json";
+      
         private readonly IBusinessApiCallLogic _apiClient;
         private readonly IFarm<Goat> _apiGoatClient;
         private readonly ILogger<ProjectsController> _logger;
