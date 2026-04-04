@@ -13,7 +13,6 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Business.Cooperative.Api;
 using Web.Cooperation.Logic;
 using Web.Cooperation.Models.ViewModel;
 using System.Buffers.Text;
@@ -25,6 +24,7 @@ using Microsoft.AspNetCore.Authorization;
 using System.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Http;
+using Business.Cooperative.Api;
 
 namespace Web.Cooperation.Controllers
 {

@@ -1,47 +1,43 @@
-﻿using Business.Cooperative.BusinessModel;
+﻿using Business.Cooperative;
 using Microsoft.AspNetCore.Mvc;
-using Swashbuckle.AspNetCore.Annotations;
-using System.Collections.Generic;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using Model.Cooperative;
+using System;
 
 namespace Cooperative.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
     public class CoopController : ControllerBase
     {
-        // GET: api/<CoopController>
-        [HttpGet]
-        public IEnumerable<string> Get()
+        private readonly IFinanceComputationService _financeService;
+
+        public CoopController(IFinanceComputationService financeComputationService)
         {
-            return new string[] { "value1", "value2" };
+            _financeService = financeComputationService
+                ?? throw new ArgumentNullException(nameof(financeComputationService));
         }
 
-        // GET api/<CoopController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
+        [HttpPost("finance")]
+        public ActionResult<FinanceComputedResult> ComputeFinance(
+            [FromBody] FinanceRequestDto request)
         {
-            return "value";
-        }
+            if (request == null)
+                return BadRequest("Request body is required.");
 
-        // POST api/<CoopController>
-        [HttpPost("Create")]
-        [SwaggerResponse(200, "Create", typeof(BusinessCoop))]
-        public void Post([FromBody] BusinessCoop cooperative)
-        {
-        }
+            if (request.FinanceInput == null)
+                return BadRequest("FinanceInput is required.");
 
-        // PUT api/<CoopController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+            if (request.SoldLivestock == null)
+                return BadRequest("SoldLivestock is required.");
 
-        // DELETE api/<CoopController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
-        {
+            if (request.Expenses == null)
+                return BadRequest("Expenses is required.");
+
+            var result = _financeService.Compute(
+                request.FinanceInput,
+                request.SoldLivestock);
+
+            return Ok(result);
         }
     }
 }

@@ -1,5 +1,4 @@
-﻿
-using Business.Cooperative.Api;
+﻿using Business.Cooperative.Api;
 using Model.Cooperative;
 using System.Collections.Generic;
 using System.Threading.Tasks;

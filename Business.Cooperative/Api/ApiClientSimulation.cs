@@ -54,6 +54,15 @@ namespace Business.Cooperative.Api
             }
         }
 
+        public async Task<FinanceComputedResult> GetFinanceComputationAsync(FinanceRequestDto request)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/finance", request);
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<FinanceComputedResult>();
+        }
+
         public async Task<GoatStatisticsDto> GetGoatStatisticsAsync(int coopId)
         {
             var response = await _httpClient.GetAsync($"api/livestock/statistics/{coopId}");
