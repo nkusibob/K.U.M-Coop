@@ -31,7 +31,7 @@ namespace Cooperative
             services.AddScoped<GoatFarm>();
             services.AddScoped<GoatRepository>();
             services.AddScoped<IGoatCalculationService, GoatCalculationService>();
-
+            services.AddScoped<IFinanceComputationService, FinanceComputationService>();
             services.AddDbContext<CooperativeContext>(item => item.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
             services.AddControllersWithViews()
                 .AddNewtonsoftJson(options =>
