@@ -64,6 +64,13 @@ namespace Model.Cooperative
             Project = project;
             ProjectId = project.ProjectId;
         }
+        public void SetProjectBudget(decimal budget)
+        {
+            if (budget < 0)
+                throw new ArgumentOutOfRangeException(nameof(budget));
+
+            ProjectBudget = budget;
+        }
         public void UpdateBudget()
         {
             ManagedEmployees.RemoveAll(e => e == null);
