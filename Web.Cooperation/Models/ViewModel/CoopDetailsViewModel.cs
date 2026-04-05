@@ -21,7 +21,7 @@ namespace Web.Cooperation.Models.ViewModel
 
         public List<LivestockImage> Images { get; set; } = new();
 
-        public List<PersonImage> PersonImages { get; set; } = new();
+        public List<PersonPicture> PersonImages { get; set; } = new();
     }
 
     public record ProjectionSummary

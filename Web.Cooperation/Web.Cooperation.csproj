@@ -5,6 +5,17 @@
     <UserSecretsId>aspnet-Web.Cooperation-07E4F87F-A14C-4F61-9F9D-76A885C2AFFC</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="Areas\AdminCoop\Data\**" />
+    <Compile Remove="Areas\AdminCoop\Models\**" />
+    <Content Remove="Areas\AdminCoop\Data\**" />
+    <Content Remove="Areas\AdminCoop\Models\**" />
+    <EmbeddedResource Remove="Areas\AdminCoop\Data\**" />
+    <EmbeddedResource Remove="Areas\AdminCoop\Models\**" />
+    <None Remove="Areas\AdminCoop\Data\**" />
+    <None Remove="Areas\AdminCoop\Models\**" />
+  </ItemGroup>
+
   <!-- You explicitly remove some migrations from compilation – keep that as-is -->
   <ItemGroup>
     <Compile Remove="Logic\IGoatCalculationService.cs" />
@@ -60,8 +71,6 @@
 
   <!-- Folder structure (just for VS) -->
   <ItemGroup>
-    <Folder Include="Areas\AdminCoop\Data\" />
-    <Folder Include="Areas\AdminCoop\Models\" />
     <Folder Include="Models\Data\" />
     <Folder Include="Resources\Web\Cooperation\" />
   </ItemGroup>

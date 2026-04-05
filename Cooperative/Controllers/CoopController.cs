@@ -1,5 +1,7 @@
 ﻿using Business.Cooperative;
+using Cooperative.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Model.Cooperative;
 using System;
 
@@ -10,13 +12,16 @@ namespace Cooperative.Controllers
     public class CoopController : ControllerBase
     {
         private readonly IFinanceComputationService _financeService;
+        private readonly CooperativeContext _context;
 
-        public CoopController(IFinanceComputationService financeComputationService)
+        public CoopController(
+        IFinanceComputationService financeComputationService,
+        CooperativeContext context)
         {
             _financeService = financeComputationService
                 ?? throw new ArgumentNullException(nameof(financeComputationService));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
-
         [HttpPost("finance")]
         public ActionResult<FinanceComputedResult> ComputeFinance(
             [FromBody] FinanceRequestDto request)
@@ -38,6 +43,27 @@ namespace Cooperative.Controllers
                 request.SoldLivestock);
 
             return Ok(result);
+        }
+        /// <summary>
+        /// Retrieves a cooperative by its identifier.
+        /// </summary>
+        /// <param name="id">Cooperative identifier.</param>
+        /// <returns>
+        /// 200 with <see cref="CoopDetailsResponse"/> when found, 404 otherwise.
+        /// </returns>
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<CoopDetailsResponse>> GetById(int id)
+        {
+            var coop = await _context.Coop
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.IdCoop == id);
+
+            if (coop is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(new CoopDetailsResponse(coop.IdCoop, coop.CoopName, coop.Budget));
         }
     }
 }

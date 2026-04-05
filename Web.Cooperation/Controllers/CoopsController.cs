@@ -214,8 +214,6 @@ namespace Web.Cooperation.Controllers
                 .ToList();
         }
 
-        
-
         private void ApplyProjectComputed(
         Coop coop,
         PeopleCoop peopleCoop,
@@ -252,11 +250,6 @@ namespace Web.Cooperation.Controllers
                 peopleCoop.Computed.CurrentBalance = coop.Budget;
                 peopleCoop.Computed.TotalBalance = coop.Budget + peopleCoop.SumFees;
         }
-
- 
-       
-
-        
         private async Task<ProjectionResult> BuildProjectionAsync(PeopleCoop peopleCoop)
         {
             var projects = peopleCoop.ProjectBoardList

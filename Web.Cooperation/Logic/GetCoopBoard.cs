@@ -71,26 +71,34 @@ namespace Web.Cooperation.Logic
 
         internal Membre GetCurrentUser(ApplicationUser applicationUser)
         {
-            string phone = applicationUser?.PhoneNumber; // will give the user's Email
-            Person person = _context.Person.Where(c => c.PhoneNumber == phone).FirstOrDefault();
-            Membre connectedPerson = _context.Membre
-            .Include(m => m.MyCoop).Include( c => c.Person) // Include the related Person property
-            .FirstOrDefault(p => p.Person.PersonId == person.PersonId);
-            
+            if (applicationUser == null) return null;
+
+            var phone = applicationUser.PhoneNumber;
+            if (string.IsNullOrWhiteSpace(phone)) return null;
+
+            var personId = _context.Person
+                .Where(p => p.PhoneNumber == phone)
+                .Select(p => (int?)p.PersonId)
+                .FirstOrDefault();
+
+            if (!personId.HasValue) return null;
+
+            var connectedPerson = _context.Membre
+                .Include(m => m.MyCoop)
+                .Include(m => m.Person)
+                .FirstOrDefault(m => m.Person != null && m.Person.PersonId == personId.Value);
+
             return connectedPerson;
         }
 
 
         internal Coop GetCurrentCop(Membre connectedPerson)
         {
-            Coop coop = connectedPerson.MyCoop;
-            Coop coopProject = _context.Coop.Include(x => x.Projects).Where(x => x.IdCoop == coop.IdCoop).FirstOrDefault();
-            if (coop == null)
-            {
-                throw new System.Exception(); ;
-            }
+            if (connectedPerson?.MyCoop == null) return null;
 
-            return coopProject;
+            return _context.Coop
+                .Include(c => c.Projects)
+                .FirstOrDefault(c => c.IdCoop == connectedPerson.MyCoop.IdCoop);
         }
 
 

@@ -25,7 +25,7 @@ namespace Web.Cooperation.Controllers
         public async Task<IActionResult> AssignAdminRoleAsync()
         {
             ApplicationUser applicationUser = await _userManager.GetUserAsync(User);
-            await _userManager.AddToRoleAsync(applicationUser, "CoopAdmin");
+            await _userManager.AddToRoleAsync(applicationUser, "Admin");
             return RedirectToAction("Create", "Coops");
         }
         public IActionResult Create()
