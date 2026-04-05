@@ -7,6 +7,7 @@
 
   <!-- You explicitly remove some migrations from compilation – keep that as-is -->
   <ItemGroup>
+    <Compile Remove="Logic\IGoatCalculationService.cs" />
     <Compile Remove="Migrations\20230807090905_PersonIdentity.cs" />
     <Compile Remove="Migrations\20230807090905_PersonIdentity.Designer.cs" />
     <Compile Remove="Migrations\20230807103140_PersonIdentityImageFix.cs" />
@@ -62,6 +63,7 @@
     <Folder Include="Areas\AdminCoop\Data\" />
     <Folder Include="Areas\AdminCoop\Models\" />
     <Folder Include="Models\Data\" />
+    <Folder Include="Resources\Web\Cooperation\" />
   </ItemGroup>
 
   <!-- VS-specific metadata -->

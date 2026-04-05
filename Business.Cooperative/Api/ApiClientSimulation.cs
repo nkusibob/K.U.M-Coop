@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -51,6 +52,30 @@ namespace Business.Cooperative.Api
                 _logger.LogError(ex, "API call failed.");
                 throw;
             }
+        }
+
+        public async Task<FinanceComputedResult> GetFinanceComputationAsync(FinanceRequestDto request)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/finance", request);
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<FinanceComputedResult>();
+        }
+
+        public async Task<GoatStatisticsDto> GetGoatStatisticsAsync(int coopId)
+        {
+            var response = await _httpClient.GetAsync($"api/livestock/statistics/{coopId}");
+            response.EnsureSuccessStatusCode();
+
+            var result = await response.Content.ReadFromJsonAsync<GoatStatisticsDto>();
+
+            if (result == null)
+            {
+                throw new InvalidOperationException("Failed to deserialize GoatStatisticsDto from API response.");
+            }
+
+            return result;
         }
 
         async Task<ProjectProduction> IBusinessApiCallLogic.CallApiProductionPlanAsync(ProjectionPerPeriod prjperiod)

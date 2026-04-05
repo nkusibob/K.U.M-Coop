@@ -10,9 +10,9 @@ namespace Business.Cooperative.Api
     using System;
     using System.Collections.Generic;
     using System.Net.Http;
-    using System.Reflection;
+
     using System.Threading.Tasks;
-    using global::Business.Cooperative.Api.RequestModel;
+
     using Newtonsoft.Json;
 
     namespace Business.Cooperative.Api
@@ -171,11 +171,22 @@ namespace Business.Cooperative.Api
 
             public async Task<Goat> UpdateDetails(int livestockId)
             {
-                HttpResponseMessage response = await _httpClient.GetAsync($"livestock/details/{livestockId}");
-                response.EnsureSuccessStatusCode();
-                string jsonResponse = await response.Content.ReadAsStringAsync();
-                var goatDetails = JsonConvert.DeserializeObject<Goat>(jsonResponse);
-                return goatDetails;
+                var response = await _httpClient.GetAsync($"livestock/details/{livestockId}");
+
+                var body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    // This preserves the REAL error
+                    throw new HttpRequestException(
+                        $"API call failed.\n" +
+                        $"Status: {(int)response.StatusCode} ({response.ReasonPhrase})\n" +
+                        $"Body:\n{body}"
+                    );
+                }
+
+                return JsonConvert.DeserializeObject<Goat>(body)!;
+
             }
 
             Task<string> IFarm<Goat>.BuyLivestock(Goat goat)

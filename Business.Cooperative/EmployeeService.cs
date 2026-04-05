@@ -2,11 +2,7 @@
 using Business.Cooperative.BusinessModel;
 using Microsoft.EntityFrameworkCore;
 using Model.Cooperative;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 
 namespace Business.Cooperative
 {

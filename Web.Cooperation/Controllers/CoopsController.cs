@@ -1,14 +1,19 @@
-﻿using Business.Cooperative;
+﻿using Azure.Core;
+using Business.Cooperative;
 using Business.Cooperative.Api;
 using Business.Cooperative.Api.RequestModel;
 using Business.Cooperative.BusinessModel;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Model.Cooperative;
+using Model.Cooperative.Model;
 using System;
 using System.Buffers.Text;
 using System.Collections.Generic;
@@ -18,27 +23,51 @@ using System.Text;
 using System.Threading.Tasks;
 using Web.Cooperation.Helper;
 using Web.Cooperation.Logic;
+using Web.Cooperation.Models;
 using Web.Cooperation.Models.ViewModel;
 using Project = Model.Cooperative.Project;
 
 namespace Web.Cooperation.Controllers
 {
+
     public class CoopsController : Controller
     {
         private readonly CooperativeContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly GetCoopBoard getCoopBoard;
         private readonly IBusinessApiCallLogic _apiClient;
+        private readonly IFinanceComputationService _financeComputationService;
 
-        private  string apiprojectionResponse;
+        private string apiprojectionResponse;
         private StringBuilder responseProjection = new StringBuilder();
+        private readonly IGoatApplicationService _goatApplicationService;
 
-        public CoopsController(CooperativeContext context, UserManager<ApplicationUser> userManager, IBusinessApiCallLogic apiClient)
+        DateTime dateTime;
+        private string monthWithYear;
+
+        public CoopsController(CooperativeContext context, UserManager<ApplicationUser> userManager,
+            IBusinessApiCallLogic apiClient, IGoatApplicationService goatApplicationService, IFinanceComputationService financeComputationService)
         {
             _context = context;
             _userManager = userManager;
             getCoopBoard = CreatorManager.CreateCoopBoard(context);
             _apiClient = apiClient;
+            _goatApplicationService = goatApplicationService;
+            _financeComputationService = financeComputationService;
+        }
+
+        [HttpGet]
+        public IActionResult SetLanguage(string culture, string returnUrl = "/")
+        {
+
+         
+            Response.Cookies.Append(
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+                new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1) }
+            );
+
+            return LocalRedirect(returnUrl);
         }
 
         // GET: Coops
@@ -65,276 +94,185 @@ namespace Web.Cooperation.Controllers
         }
         // GET: Coops/Details/5
         [Authorize]
-        public async Task<IActionResult> Details(string searchString, decimal? globalBenefit, decimal? month)
+        public async Task<IActionResult> Details(string searchString, decimal? globalBenefit, decimal? month, int? year)
         {
-            var applicationUser = await _userManager.GetUserAsync(User);
-            var connectedPerson = getCoopBoard.GetCurrentUser(applicationUser);
-            if (connectedPerson == null)
-            {
-                return RedirectToAction("Index", "Home");
-            }
+            var ctx = await LoadContextAsync();
+            if (ctx is null) return RedirectToAction("Index", "Home");
 
-            var coop = getCoopBoard.GetCurrentCop(connectedPerson);
-            if (coop == null)
-            {
-                return RedirectToAction("Index", "Home");
-            }
+            var (coop, peopleCoop) = ctx.Value;
 
-            var peopleCoop = getCoopBoard.FindUserCommunity(applicationUser);
-            CleanProjectSteps(peopleCoop);
+            ViewBag.id = coop.IdCoop;
+            ViewData["Title"] = coop.CoopName + " Coop";
+
+
             FilterProjects(peopleCoop, searchString);
 
-            var viewModel = new CoopDetailsViewModel
-            {
-                CoopId = coop.IdCoop,
-                CoopTitle = $"{coop.CoopName} Coop",
-                ManagerId = connectedPerson.Person?.PersonId,
-                SumFees = peopleCoop.SumFees,
-                TotalExpected = peopleCoop.TotalExpected,
-                TotalExpenses = peopleCoop.TotalExpenses,
-                PersonList = peopleCoop.PersonList,
-                ProjectBoardList = peopleCoop.ProjectBoardList,
-                OfflineMembers = peopleCoop.OfflineMembers,
-                Livestocks = peopleCoop.Livestocks
-            };
-
-            ViewData["Title"] = viewModel.CoopTitle;
-
-            var projects = peopleCoop.ProjectBoardList.Select(x => x.Project).ToList();
             if (peopleCoop.ProjectBoardList.Any())
             {
-                viewModel.Projection = await BuildProjectionSummary(coop, peopleCoop, projects, globalBenefit, month);
+                var projectionResult = await BuildProjectionAsync(peopleCoop);
+                ApplyProjectComputed(coop, peopleCoop, projectionResult, globalBenefit, month);
             }
 
-            viewModel.Expenses = BuildExpenseBreakdown(peopleCoop);
-            viewModel.GoatInsights = BuildGoatInsights(peopleCoop);
+            var financeInput = MapToFinanceInput.Map(peopleCoop);
 
-            int employeeCount = peopleCoop.ProjectBoardList
-                .SelectMany(x => x.Employees)
-                .Select(x => x.EmployeeId)
-                .Distinct()
-                .Count();
-            int memberCount = peopleCoop.OfflineMembers.Count + peopleCoop.PersonList.Count;
+            var soldLivestock = await _context.Livestock
+                .Where(l => l.IsSold && l.SellDate != null)
+                .ToListAsync();
 
-            viewModel.CoopPitch = $"At our cooperative, we take pride in our community of members and employees, which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
-            viewModel.Images = _context.LivestockImages
-                .Include(g => g.Livestock)
-                .Where(g => !g.Livestock.IsSold)
-                .ToList();
-            viewModel.PersonImages = _context.PersonImages.Include(x => x.Person).ToList();
+            var financeResult = _financeComputationService.Compute(financeInput, soldLivestock);
 
-            return View(viewModel);
+            await PopulateComputedDataAsync(coop, peopleCoop, financeResult);
+            await ApplyImagesAsync(peopleCoop);
+
+            // Prefer moving this into Computed too (instead of ViewBag)
+            peopleCoop.Computed.NumberOfProjects = CountProjects(peopleCoop);
+            ViewBag.NumberOfProjects = peopleCoop.Computed.NumberOfProjects; // keep for now if view still uses it
+
+            return View(peopleCoop);
         }
 
-        private void FilterProjects(PeopleCoop peopleCoop, string searchString)
+        private async Task PopulateComputedDataAsync(Coop coop,PeopleCoop peopleCoop,FinanceComputedResult financeResult)
         {
-            if (string.IsNullOrWhiteSpace(searchString))
-            {
-                return;
-            }
+            var computed = peopleCoop.Computed;
+
+            // Clone dictionary to avoid mutating source
+            computed.ExpenseByCategory = new Dictionary<string, decimal>(
+                financeResult.ExpenseByCategory
+            );
+
+            // Map basic values
+            computed.EmployeeCount = financeResult.EmployeeCount;
+            computed.ExpenseByCategoryAndDate = financeResult.ExpenseByCategoryAndDate;
+            computed.SoldLivestock = financeResult.SoldLivestock;
+
+            // Enrich data
+            computed.ExpenseByCategory["Salary"] = financeResult.TotalEmployeeSalary;
+
+            ApplyPitch(peopleCoop, computed.EmployeeCount);
+
+            // Fetch external goat data
+            var goatData = await _goatApplicationService
+                .ComputeGoatData(coop.IdCoop);
+
+            computed.GoatInformation = goatData.GoatInformation;
+            computed.ProjectedGoatCountInfo = goatData.ProjectedGoatCountInfo;
+        }
+
+        private async Task ApplyImagesAsync(PeopleCoop peopleCoop)
+        {
+            peopleCoop.Computed.Images = await _context.LivestockImages
+                .Where(g => !g.Livestock.IsSold)
+                .ToListAsync();
+
+            peopleCoop.Computed.PersonImages = await _context.PersonImages
+                .Include(x => x.Person)
+                .ToListAsync();
+        }
+        private static int CountProjects(PeopleCoop peopleCoop)
+        {
+            // if you want the number of project boards shown:
+            return peopleCoop.ProjectBoardList?.Count ?? 0;
+
+            // or, if you want distinct projects by Id:
+            // return peopleCoop.ProjectBoardList
+            //     .Where(pb => pb.Project != null)
+            //     .Select(pb => pb.Project.Id)
+            //     .Distinct()
+            //     .Count();
+        }
+       
+        private static void ApplyPitch(PeopleCoop peopleCoop, int employeeCount)
+        {
+            var memberCount = (peopleCoop.OfflineMembers?.Count ?? 0) + (peopleCoop.PersonList?.Count ?? 0);
+
+            peopleCoop.Computed.CoopPitch =
+                $"At our cooperative, we take pride in our community of members and employees, " +
+                $"which includes {employeeCount:N0} dedicated employees and {memberCount:N0} active members.";
+        }
+      
+        private async Task<(Coop Coop, PeopleCoop PeopleCoop)?> LoadContextAsync()
+        {
+            var applicationUser = await _userManager.GetUserAsync(User);
+
+            var connectedPerson = getCoopBoard.GetCurrentUser(applicationUser);
+            if (connectedPerson == null) return null;
+
+            var coop = getCoopBoard.GetCurrentCop(connectedPerson);
+            var peopleCoop = getCoopBoard.FindUserCommunity(applicationUser);
+
+            return (coop, peopleCoop);
+        }
+
+        private static void FilterProjects(PeopleCoop peopleCoop, string searchString)
+        {
+            if (string.IsNullOrWhiteSpace(searchString)) return;
 
             peopleCoop.ProjectBoardList = peopleCoop.ProjectBoardList
-                .Where(p => p.Project != null && p.Project.Name.Contains(searchString))
+                .Where(pb => pb?.Project != null &&
+                             pb.Project.Name != null &&
+                             pb.Project.Name.Contains(searchString, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
-        private void CleanProjectSteps(PeopleCoop peopleCoop)
+        
+
+        private void ApplyProjectComputed(
+        Coop coop,
+        PeopleCoop peopleCoop,
+        ProjectionResult projectionResult,
+        decimal? globalBenefit,
+        decimal? month)
         {
-            var incorrectSteps = new List<Model.Cooperative.StepProject>();
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                var incorrectStepsInProject = projectBoard.Steps
-                    .Where(step => step.ProjectId != projectBoard.Project.ProjectId)
-                    .ToList();
+                var displayOptions = new OrganisingProjectsDisplayOptions
+                {
+                    GlobalBenefit = globalBenefit,
+                    Month = month,
+                    Coop = coop,
+                    PeopleCoop = peopleCoop,
+                    ProjectionResult = projectionResult
+                };
 
-                incorrectSteps.AddRange(incorrectStepsInProject);
-            }
+                var displayResult = OrganisingProjectsDisplay(displayOptions);
 
-            foreach (var projectBoard in peopleCoop.ProjectBoardList)
-            {
-                projectBoard.Steps.RemoveAll(step => incorrectSteps.Contains(step));
-            }
+                peopleCoop.Computed.ManagerSalary = displayResult.ManagerSalary;
+                peopleCoop.Computed.TotalEmployeeSalary = displayResult.TotalEmployeeSalary;
+                peopleCoop.Computed.TotalStepBudget = displayResult.TotalStepBudget;
 
-            foreach (var step in incorrectSteps)
-            {
-                var correctProjectBoard = peopleCoop.ProjectBoardList
-                    .FirstOrDefault(pb => pb.Project.ProjectId == step.ProjectId);
+                peopleCoop.Computed.GrandTotal =
+                    displayResult.ManagerSalary + displayResult.TotalEmployeeSalary + displayResult.TotalStepBudget;
 
-                correctProjectBoard?.Steps.Add(step);
-            }
+                peopleCoop.Computed.NumberOfEmployees = projectionResult.projectBoardList
+                    .SelectMany(pb => pb.Employees)
+                    .Distinct()
+                    .Count();
+
+                peopleCoop.Computed.TotalProjectExpensesFormatted = projectionResult.totalExpensesFormatted;
+                peopleCoop.Computed.NetBenefitFormatted = projectionResult.totalNetBenefitFormatted;
+
+                peopleCoop.Computed.CurrentBalance = coop.Budget;
+                peopleCoop.Computed.TotalBalance = coop.Budget + peopleCoop.SumFees;
         }
 
-        private async Task<ProjectionSummary> BuildProjectionSummary(Coop coop, PeopleCoop peopleCoop, List<Project> projects, decimal? globalBenefit, decimal? month)
+ 
+       
+
+        
+        private async Task<ProjectionResult> BuildProjectionAsync(PeopleCoop peopleCoop)
         {
-            decimal maxDuration = peopleCoop.ProjectBoardList
-                .Where(projectBoard => projectBoard.Project != null)
-                .Select(projectBoard => projectBoard.Project.DurationInMonth)
-                .DefaultIfEmpty()
+            var projects = peopleCoop.ProjectBoardList
+                .Where(pb => pb.Project != null)
+                .Select(pb => pb.Project)
+                .ToList();
+
+            var maxDuration = peopleCoop.ProjectBoardList
+                .Where(pb => pb.Project != null)
+                .Select(pb => pb.Project.DurationInMonth)
+                .DefaultIfEmpty(0)
                 .Max();
 
-            var projectionResult = await GetProjection(projects, maxDuration);
-            var managerSalary = peopleCoop.ProjectBoardList
-                .SelectMany(x => x.Employees)
-                .Sum(e => e.Manager.ManagerSalary);
-
-            var totalEmployeeSalary = peopleCoop.ProjectBoardList
-                .SelectMany(projectBoard => projectBoard.Steps)
-                .Sum(step => step.NbreOfDays * step.Employee.DailySalary);
-
-            var totalStepBudget = peopleCoop.ProjectBoardList
-                .SelectMany(projectBoard => projectBoard.Steps)
-                .Sum(step => step.StepBudget);
-
-            decimal initialInvestment = peopleCoop.TotalExpected;
-            decimal totalExpenses = peopleCoop.TotalExpenses;
-            decimal totalFees = peopleCoop.SumFees;
-            decimal currentBalance = coop.Budget;
-
-            var accountSummaryBuilder = new StringBuilder();
-            accountSummaryBuilder.AppendLine($"Account Summary for {coop.CoopName}:");
-            accountSummaryBuilder.AppendLine();
-            accountSummaryBuilder.AppendLine($"Initial Investment: {initialInvestment:0.##}€");
-            accountSummaryBuilder.AppendLine($"Total Expenses: {totalExpenses:0.##}€");
-            accountSummaryBuilder.AppendLine($"Total Fees: {totalFees:0.##}€");
-            accountSummaryBuilder.AppendLine($"Current Balance: {currentBalance:0.##}€");
-            accountSummaryBuilder.AppendLine();
-            accountSummaryBuilder.AppendLine("Projects Information:");
-            accountSummaryBuilder.AppendLine($"- Number of Projects: {peopleCoop.ProjectBoardList.Count}");
-            accountSummaryBuilder.AppendLine($"- Number of Employees: {peopleCoop.ProjectBoardList.Sum(x => x.Employees.Count)}");
-            accountSummaryBuilder.AppendLine();
-            accountSummaryBuilder.AppendLine("Financial Overview for Projects:");
-            accountSummaryBuilder.AppendLine($"- Total Employee Salaries: {projectionResult.totalEmployeeSalaryFormatted}€");
-            accountSummaryBuilder.AppendLine($"- Total Expenses: {projectionResult.totalExpensesFormatted}€");
-            accountSummaryBuilder.AppendLine($"- Net Benefit: {projectionResult.totalNetBenefitFormatted}€");
-            accountSummaryBuilder.AppendLine();
-            accountSummaryBuilder.AppendLine("Thank you for your continued support and involvement in our cooperative.");
-
-            var months = month ?? 0;
-            string simulationPeriod = $"the projected benefit for {peopleCoop.ProjectBoardList.Count:N0} projects over {months} months is {globalBenefit:0.000}.";
-
-            return new ProjectionSummary
-            {
-                SimulationPeriod = simulationPeriod,
-                ProjectionResult = projectionResult.projectBoardList,
-                AccountSummary = accountSummaryBuilder.ToString(),
-                TotalManagerSalary = managerSalary,
-                TotalEmployeeSalary = totalEmployeeSalary,
-                GrandTotal = managerSalary + totalEmployeeSalary + totalStepBudget,
-                TotalInvestment = initialInvestment,
-                TotalExpenses = totalExpenses,
-                TotalFees = totalFees,
-                CurrentBalance = currentBalance,
-                NumberOfProjects = peopleCoop.ProjectBoardList.Count,
-                NumberOfEmployees = projectionResult.projectBoardList.SelectMany(pb => pb.Employees).Distinct().Count(),
-                TotalEmployeeSalariesFormatted = projectionResult.totalEmployeeSalaryFormatted,
-                ManagerSalaryFormatted = managerSalary.ToString("0.##"),
-                TotalProjectExpensesFormatted = projectionResult.totalExpensesFormatted,
-                NetBenefitFormatted = projectionResult.totalNetBenefitFormatted
-            };
+            return await GetProjection(projects, maxDuration);
         }
-
-        private ExpenseBreakdown BuildExpenseBreakdown(PeopleCoop peopleCoop)
-        {
-            var expenseByCategory = peopleCoop.ProjectBoardList
-              .SelectMany(projectBoard => projectBoard.Steps)
-              .GroupBy(stepProject => stepProject.StepCategorie?.Name ?? "Uncategorized")
-              .Select(categoryGroup => new
-              {
-                  Category = categoryGroup.Key,
-                  Total = categoryGroup.Sum(stepProject => stepProject.StepCategorieId == 3 ? stepProject.StepBudget + stepProject.Employee.DailySalary : stepProject.StepBudget)
-              })
-              .ToDictionary(x => x.Category, x => x.Total);
-
-            var expenseByCategoryAndDate = peopleCoop.ProjectBoardList
-           .SelectMany(projectBoard => projectBoard.Steps)
-           .GroupBy(stepProject => new { Category = stepProject.StepCategorie?.Name ?? "Uncategorized", Month = stepProject.ReviewDate.ToString("MMMM yyyy") })
-           .Select(group => new ExpenseByCategoryAndDateModel
-           {
-               Category = group.Key.Category,
-               Month = group.Key.Month,
-               Total = group.Sum(stepProject => stepProject.StepCategorieId == 3 ? stepProject.StepBudget + stepProject.Employee.DailySalary : stepProject.StepBudget)
-           })
-           .ToList();
-
-            var soldGoats = _context.Livestock
-                .Where(goat => goat.IsSold && goat.SellDate != null)
-                .AsEnumerable()
-                .GroupBy(goat => goat.SellDate.Value.ToString("MMMM yyyy"))
-                .Select(group => new
-                {
-                    SellDate = group.Key,
-                    TotalPrice = group.Sum(goat => goat.Price)
-                })
-                .ToDictionary(x => x.SellDate, x => x.TotalPrice);
-
-            var expenseByMonth = expenseByCategoryAndDate.GroupBy(item => item.Month);
-            var netProfitByMonthList = new List<(DateTime MonthYear, decimal NetProfit)>();
-
-            foreach (var group in expenseByMonth)
-            {
-                var monthWithYear = group.Key;
-                var totalExpenses = group.Sum(item => item.Total);
-                var totalRevenue = soldGoats.ContainsKey(monthWithYear) ? soldGoats[monthWithYear] : 0;
-                var netProfit = totalRevenue - totalExpenses;
-                var dateTime = DateTime.ParseExact(monthWithYear, "MMMM yyyy", CultureInfo.InvariantCulture);
-
-                netProfitByMonthList.Add((dateTime, netProfit));
-            }
-
-            var netProfitByMonth = netProfitByMonthList.ToDictionary(x => x.MonthYear.ToString("MMMM yyyy"), x => x.NetProfit);
-
-            return new ExpenseBreakdown
-            {
-                ExpenseByCategory = expenseByCategory,
-                ExpenseByCategoryAndDate = expenseByCategoryAndDate,
-                SoldLivestock = soldGoats,
-                NetProfitByMonth = netProfitByMonth
-            };
-        }
-
-        private GoatInsights BuildGoatInsights(PeopleCoop peopleCoop)
-        {
-            var goatService = new GoatService();
-            var goats = peopleCoop.Livestocks.Where(livestock => livestock.LivestockType == "Goat" && !livestock.IsSold).ToList();
-
-            decimal foodQuantity = goatService.CalculateFoodQuantity(goats);
-            decimal shelterSize = goatService.CalculateShelterSize(goats);
-            decimal totalWeight = goats.Sum(goat => goat.Weight);
-            decimal meatProduction = goatService.CalculateMeatProduction(totalWeight);
-            decimal manureProduction = goatService.CalculateManureProduction(goats.Count);
-
-            int numberOfYears = 1;
-            decimal mortalityPercentage = 5;
-            decimal averageKidsPerBirth = 2;
-
-            int maleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age >= 12);
-            int femaleAdultCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age >= 12);
-            int maleLambCount = goats.Count(goat => goat.Gender == LivestockGender.Male && goat.Age < 12);
-            int femaleLambCount = goats.Count(goat => goat.Gender == LivestockGender.Female && goat.Age < 12);
-            int projectedGoatCount = goatService.CalculateProjectedGoatCount(femaleAdultCount, maleAdultCount, numberOfYears, mortalityPercentage, averageKidsPerBirth);
-
-            var goatInformation = new List<string>
-            {
-                $"For {maleAdultCount}  adult male goats",
-                $"{femaleAdultCount}  adult female goats",
-                $"{maleLambCount} male lambs",
-                $"{femaleLambCount} female lambs",
-                $"you will need to plan {foodQuantity} Kg/day of food",
-                $"The shelter size should be {shelterSize} m²",
-                $"The expected meat production is {meatProduction:0.##} Kg",
-                $"and you can expect a manure production of {manureProduction} Kg per year"
-            };
-
-            var projectedGoatCountInfo = $"Based on the provided data of an initial count of {maleAdultCount + femaleAdultCount} goats, including a mortality rate of {mortalityPercentage}%, and an average of {averageKidsPerBirth} kids per birth, the projected goat count after {numberOfYears} year is estimated to be {projectedGoatCount} goats";
-
-            return new GoatInsights
-            {
-                GoatInformation = goatInformation,
-                ProjectedGoatCountInfo = projectedGoatCountInfo
-            };
-        }
-
-        private async Task<(List<ProjectBoard> projectBoardList, string totalEmployeeSalaryFormatted, string totalExpensesFormatted, string totalNetBenefitFormatted)> GetProjection(List<Project> projects, decimal maxDuration)
+        private async Task<ProjectionResult> GetProjection(List<Project> projects, decimal maxDuration)
         {
             List<ProjectBoard> projectBoardList = new List<ProjectBoard>();
             List<(ProjectionPerPeriod, ProjectBoard)> projectionList = GetProjectionListProjects(projects);
@@ -363,22 +301,24 @@ namespace Web.Cooperation.Controllers
                 }
             }
 
+        
             string totalEmployeeSalaryFormatted = totalEmployeeSalary.ToString("0.##");
             string totalExpensesFormatted = totalExpenses.ToString("0.##");
             string totalNetBenefitFormatted = totalNetBenefit.ToString("0.##");
-
-            return (projectBoardList, totalEmployeeSalaryFormatted, totalExpensesFormatted, totalNetBenefitFormatted);
+            ProjectionResult projectionResult = new ProjectionResult
+            {
+                totalEmployeeSalaryFormatted = totalEmployeeSalaryFormatted,
+                totalExpensesFormatted = totalExpensesFormatted,
+                totalNetBenefitFormatted = totalNetBenefitFormatted
+            };
+            projectionResult.projectBoardList = projectBoardList;
+            return projectionResult;
         }
 
-        private string GetProjectNames(List<ProjectBoard> projectBoardList)
-        {
-            List<string> projectNames = projectBoardList.Select(pb => pb.Project.Name).ToList();
-            return string.Join(", ", projectNames);
-        }
         [HttpPost]
         public async Task<ActionResult<ProjectProduction>> GetSimulation(SimulationRequestModel model)
         {
-            var projects = new List<Business.Cooperative.BusinessModel.BusinessProject>();
+            var projects = new List<BusinessProject>();
 
             string[] inputArray = model.ProjectList.Split(',');
             List<int> intList = new List<int>();
@@ -401,7 +341,7 @@ namespace Web.Cooperation.Controllers
                         return NotFound();
                     }
 
-                    var projectObject = new Business.Cooperative.BusinessModel.BusinessProject
+                    var projectObject = new BusinessProject
                     {
                         Name = project.Name,
                         Efficiency = project.Efficiency,
@@ -590,5 +530,77 @@ namespace Web.Cooperation.Controllers
         {
             return _context.Coop.Any(e => e.IdCoop == id);
         }
+
+        // New/refactored method signature (move the old OrganisingProjectsDisplay implementation here).
+        private OrganisingProjectsDisplayResult OrganisingProjectsDisplay(OrganisingProjectsDisplayOptions options)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            if (options.PeopleCoop == null) throw new ArgumentNullException(nameof(options.PeopleCoop));
+            if (options.Coop == null) throw new ArgumentNullException(nameof(options.Coop));
+            if (options.PeopleCoop.ProjectBoardList == null) throw new ArgumentNullException(nameof(options.PeopleCoop.ProjectBoardList));
+
+            ViewBag.simulationPeriod =
+                $"the projected benefit for {options.PeopleCoop.ProjectBoardList.Count.ToString("N0")} projects over {options.Month} months is {options.GlobalBenefit:0.000}.";
+
+            // If ProjectionResult or projectBoardList can be null, guard it:
+            ViewBag.projectionResult = options.ProjectionResult.projectBoardList;
+
+            // Compute local values (declare variables!)
+            decimal initialInvestment = options.PeopleCoop.InitialInvestiment;
+            decimal totalExpenses = options.PeopleCoop.TotalExpenses;
+            decimal totalFees = options.PeopleCoop.SumFees;
+            decimal currentBalance = options.Coop.Budget;
+
+            decimal managerSalary = options.PeopleCoop.ProjectBoardList
+                .Where(pb => pb?.Employees != null)
+                .SelectMany(pb => pb.Employees)
+                .Where(e => e?.Manager != null)
+                .Sum(e => e.Manager.ManagerSalary);
+
+            decimal totalEmployeeSalary= options.PeopleCoop.ProjectBoardList
+                .Where(pb => pb?.Steps != null)
+                .SelectMany(pb => pb.Steps)
+                .Where(step => step?.Employee != null)
+                .Sum(step => (decimal)step.NbreOfDays * step.Employee.DailySalary);
+
+            decimal totalStepBudget = options.PeopleCoop.ProjectBoardList
+                .Where(pb => pb?.Steps != null)
+                .SelectMany(pb => pb.Steps)
+                .Sum(step => step.StepBudget);
+
+            // Build account summary (declare it!)
+            string accountSummary = $"Account Summary for {options.Coop.CoopName}:\n\n";
+            accountSummary += $"Initial Investment: {initialInvestment:0.##}€\n";
+            accountSummary += $"Total Expenses: {totalExpenses:0.##}€\n";
+            accountSummary += $"Total Fees: {totalFees:0.##}€\n";
+            accountSummary += $"Current Balance: {currentBalance:0.##}€\n\n";
+
+            accountSummary += $"Projects Information:\n";
+            accountSummary += $"- Number of Projects: {options.PeopleCoop.ProjectBoardList.Count}\n";
+            accountSummary += $"- Number of Employees: {options.PeopleCoop.ProjectBoardList.Sum(x => x.Employees?.Count ?? 0)}\n\n";
+
+            accountSummary += $"Financial Overview for Projects:\n";
+            accountSummary += $"- Total Employee Salaries: {options.ProjectionResult.totalEmployeeSalaryFormatted ?? "N/A"}€\n";
+            accountSummary += $"- Total Expenses: {options.ProjectionResult.totalExpensesFormatted ?? "N/A"}€\n";
+            accountSummary += $"- Net Benefit: {options.ProjectionResult.totalNetBenefitFormatted ?? "N/A"}€\n\n";
+
+            accountSummary += "Thank you for your continued support and involvement in our cooperative.";
+
+            // IMPORTANT: Initialize the result object before setting properties
+            var result = new OrganisingProjectsDisplayResult
+            {
+                InitialInvestment = initialInvestment,
+                TotalExpenses = totalExpenses,
+                TotalFees = totalFees,
+                CurrentBalance = currentBalance,
+                ManagerSalary = managerSalary,
+                AccountSummary = accountSummary,
+                TotalEmployeeSalary = totalEmployeeSalary,
+                TotalStepBudget = totalStepBudget
+            };
+
+            return result;
+        }
+
     }
 }

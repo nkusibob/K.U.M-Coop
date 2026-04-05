@@ -23,7 +23,7 @@ namespace Web.Cooperation.Logic
             Coop coopProject = GetCurrentCop(connectedPerson);
             var projectBoardList = GetProjectBoardList(coopProject);
             PeopleCoop peopleCoop = GetPeopleCoop(coop, projectBoardList.ProjectBoardList);
-            peopleCoop.TotalExpected = projectBoardList.TotalBudget;
+            peopleCoop.InitialInvestiment = projectBoardList.TotalBudget;
             peopleCoop.TotalExpenses = projectBoardList.ProjectBoardList.Sum(x => x.TotalStepsBudget);
             peopleCoop.Livestocks = GetLivestockForCoop(coop.IdCoop);
             return peopleCoop;
@@ -42,7 +42,10 @@ namespace Web.Cooperation.Logic
 
             foreach (Project project in projects)
             {
-                ProjectBoard projectBoard = GetProjectBoardAsync(project);
+                
+                ProjectBoard projectBoard = GetProjectBoard(project);
+                if (projectBoard == null)
+                    continue;
                 if (!projectBoardList.Any(pb => pb.Project == projectBoard.Project))
                 {
                     projectBoardList.Add(projectBoard);
@@ -55,81 +58,6 @@ namespace Web.Cooperation.Logic
 
 
 
-        internal ProjectBoard GetProjectBoardAsync(Project project)
-        {
-            ConnectedMember manager = _context.Manager
-                .Include(x => x.Project)
-                .Where(p => p.Project == project)
-                .Select(x => x.Person)
-                .FirstOrDefault();
-
-            var employeeManager = _context.Manager
-              .Include(x => x.ManagedEmployees)
-                  .ThenInclude(me => me.Person)
-              .Include(x => x.Person)
-              .FirstOrDefault(x => x.Project.ProjectId == project.ProjectId);
-
-            //GetStepsDetailsPerProject(project, employeeManager);
-            employeeManager.AssignProject(project);
-
-            List<Employee> employees = employeeManager.ManagedEmployees.ToList();
-            //MoveStepsWithValuesToCollection(employees);
-
-            employeeManager.UpdateBudget();
-
-            ProjectBoard projectBoard = CreatorManager.CreateProjectBoard();
-            projectBoard.TotalStepsBudget = employeeManager.ManagerSalary + employeeManager.AfterStepBudget;
-            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
-            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
-            projectBoard.Project = project;
-            projectBoard.Employees = employees;
-            projectBoard.coopManager = employeeManager;
-            projectBoard.Steps = employees.SelectMany(e => e.Steps).ToList();
-
-            return projectBoard;
-        }
-
-        //private List<EmployeeStepsForProject> GetStepsDetailsPerProject( Project project,CoopManager manager)
-        //{
-        //    if (manager == null)
-        //        return [];
-
-        //    var steps = _context.StepProject
-        //        .Where(sp => sp.ProjectId == project.ProjectId)
-        //        .Include(sp => sp.Employee)
-        //            .ThenInclude(e => e.Person)
-        //        .Include(sp => sp.StepCategorie)
-        //        .AsNoTracking()
-        //        .ToList();
-
-        //    return steps
-        //        .GroupBy(sp => sp.Employee)
-        //        .Select(g => new EmployeeStepsForProject
-        //        {
-        //            EmployeeId = g.Key.EmployeeId,
-        //            EmployeeName = g.Key.Person.FullName,
-        //            Steps = g.ToList()
-        //        })
-        //        .ToList();
-        //}
-
-        //private void MoveStepsWithValuesToCollection(List<Employee> employees)
-        //{
-        //    employees.RemoveAll(employee => employee == null);
-        //    foreach (var employee in employees)
-        //    {
-        //        if (employee.Steps.Count == 0 && employee.Step != null)
-        //        {
-        //            var stepWithValue = employee.Step;
-
-        //            if (stepWithValue != null)
-        //            {
-        //                employee.Steps = new List<StepProject> { stepWithValue };
-        //                employee.Step = null;
-        //            }
-        //        }
-        //    }
-        //}
         internal Membre GetConnectedMember(ApplicationUser applicationUser)
         {
             Membre connectedPerson = GetCurrentUser(applicationUser);
@@ -165,20 +93,83 @@ namespace Web.Cooperation.Logic
             return coopProject;
         }
 
-       
 
-
-
-
-        private ProjectBoard GetBudgetTopDipslay(CoopManager employeeManager, List<Employee> employees)
+        internal ProjectBoard GetProjectBoard(Project project)
         {
+            var employeeManager = _context.Manager
+                .Include(x => x.ManagedEmployees)
+                    .ThenInclude(me => me.Person)
+                .Include(x => x.Person)
+                .Include(x => x.Project)
+                .FirstOrDefault(x => x.Project != null && x.Project.ProjectId == project.ProjectId);
 
+            if (employeeManager == null)
+            {
+                return null;
+            }
+
+            employeeManager.SetProjectBudget(project.ProjectBudget);
+
+            GetStepsDetailsPerProject(project, employeeManager);
+
+            List<Employee> employees = employeeManager.ManagedEmployees?
+                .Where(e => e != null)
+                .ToList() ?? new List<Employee>();
+
+            var projectSteps = _context.StepProject
+                .Where(s => s.Project != null && s.Project.ProjectId == project.ProjectId)
+                .Include(s => s.StepCategorie)
+                .Include(s => s.Employee)
+                    .ThenInclude(e => e.Manager)
+                .Include(s => s.Employee)
+                    .ThenInclude(e => e.Person)
+                .ToList();
+
+            employeeManager.UpdateBudget();
 
             ProjectBoard projectBoard = CreatorManager.CreateProjectBoard();
-            //projectBoard.EmployeesSalary = employeeStepSalaryTotal;
             projectBoard.TotalStepsBudget = employeeManager.ManagerSalary + employeeManager.AfterStepBudget;
+            projectBoard.EmployeesSalary = employees.Sum(x => x.CurrentEmployeeAllStepsSalary);
+            projectBoard.Project = project;
+            projectBoard.Employees = employees;
+            projectBoard.coopManager = employeeManager;
+            projectBoard.Steps = projectSteps;
+
             return projectBoard;
         }
+
+        private void GetStepsDetailsPerProject(Project project, CoopManager manager)
+        {
+            if (manager == null)
+                return;
+
+            var stepProjectListCurrentProject = _context.StepProject
+                .Where(p => p.Project != null && p.Project.ProjectId == project.ProjectId)
+                .Include(e => e.Employee)
+                    .ThenInclude(e => e.Manager)
+                .Include(e => e.Employee)
+                    .ThenInclude(p => p.Person)
+                .Include(sc => sc.StepCategorie)
+                .ToList();
+
+            if (manager.ManagedEmployees == null)
+                return;
+
+            foreach (var item in stepProjectListCurrentProject)
+            {
+                if (item.Employee != null &&
+                    !manager.ManagedEmployees.Any(e => e != null && e.EmployeeId == item.Employee.EmployeeId))
+                {
+                    manager.AddEmployee(item.Employee);
+                }
+            }
+
+            // If Employee.Steps has no public setter, do not assign it directly here.
+            // Either populate it through a method on Employee, or skip this part.
+
+        }
+
+
 
 
         internal PeopleCoop GetPeopleCoop(Coop coop, List<ProjectBoard> projectBoardList)
@@ -200,48 +191,6 @@ namespace Web.Cooperation.Logic
             return peopleCoop;
         }
 
-        private void UnlistNewConnectedMember(List<Membre> OnlineMembers, List<OfflineMember> offlineMembers)
-        {
-            var offlineMembersToRemove = new List<OfflineMember>(); // Create a list to hold the OfflineMembers to remove
-            foreach (var onmbr in OnlineMembers)
-            {
-                var justConnectedList = offlineMembers.Where(p => p.MembreId == onmbr.MembreId);
-                if (justConnectedList.Any())
-                {
-                    var offlineMemberToRemove = justConnectedList.FirstOrDefault();
-                    var personToRemove = offlineMemberToRemove.Person;
-
-                    // Delete associated PersonImages
-                    var associatedImages = _context.PersonImages
-                        .Where(pi => pi.PersonId == personToRemove.PersonId)
-                        .ToList();
-
-                    _context.PersonImages.RemoveRange(associatedImages);
-
-                    // Find all StepProjects where the Employee matches the personToRemove
-                    var stepProjectsToRemove = _context.StepProject
-                        .Where(step => step.Employee.Person.PersonId == personToRemove.PersonId)
-                        .ToList();
-
-                    // Remove the StepProjects associated with the personToRemove
-                    _context.StepProject.RemoveRange(stepProjectsToRemove);
-
-                    // Detach the associated Person to avoid cascading delete to StepProjects
-                    _context.Entry(personToRemove).State = EntityState.Detached;
-
-                    // Add the OfflineMember to the list to remove
-                    offlineMembersToRemove.Add(offlineMemberToRemove);
-
-                    //// Delete the associated Person
-                    _context.Person.Remove(personToRemove);
-                }
-            }
-
-            // Remove the offlineMembers to be removed from the offlineMembers list
-            offlineMembers.RemoveAll(m => offlineMembersToRemove.Contains(m));
-
-            _context.SaveChanges();
-        }
 
 
         private List<Membre> GetOnlineMembers(Coop coop)
